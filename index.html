@@ -73,8 +73,13 @@ button:focus-visible,canvas:focus-visible{outline:2px solid #ffc680;outline-offs
 .hint-touch{display:none}
 main:has(#overlay:not([hidden])) :is(#pause,.hud,#radar,.controls,.hint){visibility:hidden}
 main:has(#cinema:not([hidden]),#boar-scare:not([hidden]),#graphics-status:not([hidden])) .mast{visibility:hidden}
-@media(any-pointer:coarse){.hint{display:none}}
-@media(any-pointer:fine) and (not (any-pointer:coarse)){#joystick,#sprint{display:none}}
+/* Capability queries are not input events: hide the whole touch overlay on mouse/keyboard. */
+#game[data-input="desktop"] .controls,#game[data-input="touch"] .hint{display:none}
+#game[data-input="desktop"] .settings-slider[for="touch-sens"],#game[data-input="touch"] .settings-slider[for="mouse-sens"],
+#game[data-input="touch"] .settings-lock,#game[data-input="desktop"] .help-touch,#game[data-input="touch"] .help-desktop{display:none}
+#game .settings-sliders{grid-template-columns:1fr}
+#phase[data-alert="windup"]{color:#ffd47d}
+#phase[data-alert="dash"]{color:#ff9979}
 @media(max-width:365px){#pause{padding:4px 7px}.run-meta{font-size:.68rem}}
 @media(max-height:510px) and (orientation:landscape){
  .mast .kicker,.hint{display:none}
@@ -138,7 +143,7 @@ main:has(.card.settings-open) :is(#pause,.controls){visibility:hidden}
 </style>
 </head>
 <body>
-<main id="game">
+<main id="game" data-input="desktop">
   <header class="mast"><div><span class="kicker">Ночная столовая</span><h1 class="brand">Последняя щепотка</h1></div><div class="mast-actions"><button id="pause" type="button" aria-label="Пауза">Ⅱ Пауза</button><button id="fullscreen-toggle" type="button" aria-label="На весь экран" aria-pressed="false" title="На весь экран" hidden><svg id="full-screen-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="full-enter" d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/><path class="full-exit" d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg></button></div></header>
   <p id="fullscreen-notice" role="status" hidden></p>
   <div class="hud">
@@ -209,8 +214,8 @@ main:has(.card.settings-open) :is(#pause,.controls){visibility:hidden}
             <label class="settings-lock"><input id="click-lock" type="checkbox">Захватывать курсор левым кликом</label>
           </div>
           <details class="settings-help"><summary>Как играть</summary>
-            <p><strong>На компьютере:</strong> WASD — ходить, Shift — бежать, E — действие. Для обзора зажми правую кнопку мыши. С захватом курсора достаточно левого клика по игре; Esc — пауза.</p>
-            <p><strong>На телефоне:</strong> двигайся левым стиком, правым большим пальцем веди по сцене для обзора. «Бег» переключается одним касанием; «Действие» подбирает предмет или ведёт по лестнице.</p>
+            <p class="help-desktop"><strong>На компьютере:</strong> WASD — ходить, Shift — бежать, E — действие. Для обзора зажми правую кнопку мыши. С захватом курсора достаточно левого клика по игре; Esc — пауза.</p>
+            <p class="help-touch"><strong>На телефоне:</strong> двигайся левым стиком, правым большим пальцем веди по сцене для обзора. «Бег» переключается одним касанием; «Действие» подбирает предмет или ведёт по лестнице.</p>
           </details>
         </section></div>
     </div>
@@ -269,9 +274,41 @@ main:has(.card.settings-open) :is(#pause,.controls){visibility:hidden}
   let movement = null;
   let look = null;
   const event = (name, detail) => window.dispatchEvent(new CustomEvent(name, { detail }));
+  // A hybrid laptop may advertise both pointer types. The last deliberate input wins.
+  // Never listen to click/mouse compatibility events to choose the mode: a tap produces those too.
+  const contacts = new Map();
+  let mouseAt = null;
+  function setMode(mode) {
+    if(game.dataset.input===mode)return;
+    game.dataset.input=mode;
+    reset();
+    event('astra-input-mode',mode);
+  }
+  window.addEventListener('keydown',e=>{if(!e.repeat&&!e.isComposing)setMode('desktop');},{capture:true});
+  window.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch'||e.pointerType==='pen'){
+      contacts.set(e.pointerId,[e.clientX,e.clientY]);mouseAt=null;setMode('touch');
+    }else if(e.pointerType==='mouse'&&!e.sourceCapabilities?.firesTouchEvents){
+      mouseAt=[e.clientX,e.clientY];setMode('desktop');
+    }
+  },{capture:true,passive:true});
+  window.addEventListener('pointermove',e=>{
+    if(e.pointerType==='mouse'&&!e.sourceCapabilities?.firesTouchEvents){
+      if(Math.abs(e.movementX||0)+Math.abs(e.movementY||0)>1 ||
+         (mouseAt&&Math.abs(e.clientX-mouseAt[0])+Math.abs(e.clientY-mouseAt[1])>2))setMode('desktop');
+      mouseAt=[e.clientX,e.clientY];
+    }else if(contacts.has(e.pointerId)){
+      const last=contacts.get(e.pointerId);
+      if(Math.abs(e.clientX-last[0])+Math.abs(e.clientY-last[1])>2){
+        contacts.set(e.pointerId,[e.clientX,e.clientY]);setMode('touch');
+      }
+    }
+  },{capture:true,passive:true});
+  for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>contacts.delete(e.pointerId),{capture:true,passive:true});
   function move(e) {
     const r = joy.getBoundingClientRect();
     const limit = r.width * .32;
+    if(!limit)return;
     const dx = (e.clientX - r.left - r.width / 2) / limit;
     const dy = (e.clientY - r.top - r.height / 2) / limit;
     const distance = Math.hypot(dx, dy);
@@ -287,9 +324,9 @@ main:has(.card.settings-open) :is(#pause,.controls){visibility:hidden}
     event('astra-move', { x: 0, y: 0 });
   }
   joy.addEventListener('pointerdown', e => {
-    if (movement !== null || e.button !== 0) return;
+    if (game.dataset.input!=='touch' || e.pointerType==='mouse' || movement !== null || e.button !== 0) return;
     e.preventDefault();
-    joy.setPointerCapture(e.pointerId);
+    try{joy.setPointerCapture(e.pointerId);}catch{}
     movement = e.pointerId;
     move(e);
   });
@@ -301,7 +338,7 @@ main:has(.card.settings-open) :is(#pause,.controls){visibility:hidden}
     surface.addEventListener('pointerdown', e => {
       if (look || e.button !== 0 || (surface === stage && e.pointerType === 'mouse')) return;
       e.preventDefault();
-      surface.setPointerCapture(e.pointerId);
+      try{surface.setPointerCapture(e.pointerId);}catch{}
       look = { id: e.pointerId, x: e.clientX, y: e.clientY };
     });
     surface.addEventListener('pointermove', e => {
@@ -334,13 +371,23 @@ main:has(.card.settings-open) :is(#pause,.controls){visibility:hidden}
     look = null;
     setSprint(false);
   }
-  window.addEventListener('blur', reset);
+  function clearContacts(){contacts.clear();mouseAt=null;reset();}
+  window.addEventListener('blur',clearContacts);
+  (screen.orientation||window).addEventListener(screen.orientation?'change':'orientationchange',clearContacts);
   document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
 })();
 </script>
 <script>
 function createRenderer(canvas, map) {
-  const gl=canvas.getContext('webgl',{alpha:false, antialias:true, powerPreference:'low-power'});
+  // Coarse primary input is used only as a rendering-cost hint, never to show touch controls.
+  const compactGpu=matchMedia('(pointer:coarse) and (hover:none)').matches;
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:!compactGpu,powerPreference:'low-power'});
+  function fitBuffer(){
+    const cw=Math.max(1,canvas.clientWidth),ch=Math.max(1,canvas.clientHeight);
+    const scale=Math.min(devicePixelRatio||1,compactGpu?1.35:1.5,Math.sqrt((compactGpu?900000:3100000)/(cw*ch)));
+    const w=Math.max(1,Math.floor(cw*scale)),h=Math.max(1,Math.floor(ch*scale));
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  }
   if(!gl) return null;
   const vs=`attribute vec3 p,n,c;
     uniform vec3 eye,side,up,offset; uniform mediump vec3 front; uniform vec2 turn,jawTurn; uniform float aspect;
@@ -665,9 +712,7 @@ function createRenderer(canvas, map) {
   });
   function drawScare(seconds,reduced){
     if(gl.isContextLost())return false;
-    const dpr=Math.min(1.5,globalThis.devicePixelRatio||1);
-    const w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
-    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    fitBuffer();const w=canvas.width,h=canvas.height;
     const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
     // First it listens off-axis. The jaw opens before the rush; the floor rolls after impact.
     const stir=reduced?1:smooth(seconds/.265);
@@ -706,8 +751,7 @@ function createRenderer(canvas, map) {
     return true;
   }
   return {drawScare,draw({player,floor=0,floorMap=map,stair,cinemaGlance=0,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,gotKey,gotFuse=false,powerOn=false,gotPasta=false,gotSauce=false,cooked=false,served=false,showKey=false,exitReady=false,distracted=false,rush=false,time=0,pepper=0,seasoned=false}){
-    const dpr=Math.min(1.5,globalThis.devicePixelRatio||1),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
-    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    fitBuffer();const w=canvas.width,h=canvas.height;
     const yaw=player.yaw||0,pitch=player.pitch||0,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
     gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform3f(u.eye,player.x,.99,player.y);gl.uniform3f(u.front,cy*cp,sp,sy*cp);
@@ -783,6 +827,32 @@ let run=0,layout=layouts[0],quest='cook',key=layout.key,fuse=layout.fuse,pasta=l
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const blocked=(x,y)=>{const c=map[Math.floor(y)]?.[Math.floor(x)];return c===undefined||c==='#'||c==='T';};
 const clear=(x,y,r)=>!blocked(x-r,y-r)&&!blocked(x+r,y-r)&&!blocked(x-r,y+r)&&!blocked(x+r,y+r);
+// The boar uses a square footprint, like walk/clear. Sweep its centre against each
+// solid tile enlarged by that footprint; endpoint sampling can miss a grazed corner.
+const BOAR_RADIUS=.20;
+function clearBoarPath(x0,y0,x1,y1){
+ const r=BOAR_RADIUS,dx=x1-x0,dy=y1-y0;
+ const xMin=Math.floor(Math.min(x0,x1)-r),xMax=Math.floor(Math.max(x0,x1)+r);
+ const yMin=Math.floor(Math.min(y0,y1)-r),yMax=Math.floor(Math.max(y0,y1)+r);
+ for(let y=yMin;y<=yMax;y++){
+  const lowY=y-r,highY=y+1+r;
+  if(!dy&&(y0<lowY||y0>=highY))continue;
+  const ya=dy?(lowY-y0)/dy:-Infinity,yb=dy?(highY-y0)/dy:Infinity;
+  const firstY=Math.max(0,Math.min(ya,yb)),lastY=Math.min(1,Math.max(ya,yb));
+  if(firstY>lastY)continue;
+  for(let x=xMin;x<=xMax;x++){
+   if(!blocked(x,y))continue;
+   const lowX=x-r,highX=x+1+r;
+   if(!dx&&(x0<lowX||x0>=highX))continue;
+   const xa=dx?(lowX-x0)/dx:-Infinity,xb=dx?(highX-x0)/dx:Infinity;
+   const first=Math.max(firstY,Math.min(xa,xb)),last=Math.min(lastY,Math.max(xa,xb));
+   if(first<last)return false;
+   // For a single instant exactly on a grid edge, use the same half-open cells as clear().
+   if(first===last&&!clear(x0+dx*first,y0+dy*first,r))return false;
+  }
+ }
+ return true;
+}
 function walk(obj,x,y,r){if(clear(obj.x+x,obj.y,r))obj.x+=x;if(clear(obj.x,obj.y+y,r))obj.y+=y;}
 function nextTile(a,b){
  const first=Math.floor(a.x)+Math.floor(a.y)*W,target=Math.floor(b.x)+Math.floor(b.y)*W;
@@ -802,6 +872,8 @@ const makeBoar=()=>({x:table.x-.20,y:table.y-.97,yaw:Math.PI*.5});
 let player=makePlayer(),boar=makeBoar(),phase='intro',resume='calm',seasoned=false,gotKey=false,gotFuse=false,powerOn=false;
 let gotPasta=false,gotSauce=false,cooked=false,served=false,distracted=false,stunUntil=0,rush=false;
 let stamina=1,sprinting=false,touchSprint=false;
+let charge='idle',chargeLeft=0,chargeWait=7,chargeX=0,chargeY=0;
+function resetCharge(delay){charge='idle';chargeLeft=0;chargeWait=delay;rush=false;}
 const unlocked=()=>quest==='cook'?served:powerOn;
 let time=0,hunt=0,next=null,routing=0,pepper=0,flash='',flashUntil=0,stamp=null;
 let joy={x:0,y:0};const held=new Set();let dragging=null;
@@ -892,8 +964,11 @@ function questPicker(show){const e=$('quest-picker');if(e)e.hidden=!show;}
 function notice(text){flash=text;flashUntil=time+2.25;hud();}
 function hud(){
  const states={intro:'Пролог',cutscene:'Пролог',menu:'Тишина',calm:'Ужин',chase:'Погоня',paused:'Пауза',won:'Свобода',lost:'Пойман'};
- const phaseTitle=phase==='chase'&&rush&&!floor?'Кабан ускорился':states[phase];
- const act='E или «Действие»: ';
+ const alert=phase==='chase'&&!floor?charge:'idle';
+ const phaseTitle=alert==='windup'?'Кабан замер. Отойди в сторону!':alert==='dash'?'Рывок кабана':states[phase];
+ if($('phase').dataset.alert!==alert)$('phase').dataset.alert=alert;
+ const touchMode=$('game').dataset.input==='touch';
+ const act=touchMode?'«Действие»: ':'E: ';
  const nearTable=!floor&&gap(player,table)<1.56, nearExit=gap(player,exit)<.96;
  let goal='Тарелка в столовой. Голубая стрелка на карте ведёт к лестнице.';
  if(phase==='intro'||phase==='cutscene')goal='00:07. Столовая закрыта. В зале кто-то ужинает.';
@@ -916,7 +991,7 @@ function hud(){
  const onStairs=(phase==='calm'||phase==='chase')&&atStair();
  const stairLabel=floor?'Спуститься':'Подняться';
  copyText('action',onStairs?stairLabel:'Действие');
- if(onStairs)goal=(floor?'Лестница на 1-й этаж':'Лестница на 2-й этаж')+'. E или «'+stairLabel+'».';
+ if(onStairs)goal=(floor?'Лестница на 1-й этаж':'Лестница на 2-й этаж')+'. '+(touchMode?'«'+stairLabel+'»':'Нажми E')+'.';
  copyText('phase',phaseTitle);copyText('objective',goal);
  copyText('inventory',quest==='repair'?'Пред. '+(gotFuse?'✓':'×')+' · Ток '+(powerOn?'✓':'×')+' · Ключ '+(gotKey?'✓':'×'):'Паста '+(gotPasta?'✓':'×')+' · Соус '+(gotSauce?'✓':'×')+' · Ключ '+(gotKey?'✓':'×'));
  copyText('run',run?'#'+run+' · Этаж '+(floor+1)+' · '+layout.name:'2 этажа · 3 раскладки');
@@ -929,7 +1004,7 @@ function begin(){
  layout=layouts[run++%layouts.length];({key,fuse,pasta,sauce}=layout);
  quest=document.querySelector('[name="quest"]:checked')?.value==='repair'?'repair':'cook';
  player=makePlayer();boar=makeBoar();seasoned=gotKey=gotFuse=powerOn=gotPasta=gotSauce=cooked=served=rush=distracted=false;
- hunt=stunUntil=pepper=routing=0;stamina=1;next=null;flashUntil=0;controlsOff();questPicker(false);
+ hunt=stunUntil=pepper=routing=0;resetCharge(7);stamina=1;next=null;flashUntil=0;controlsOff();questPicker(false);
  phase='calm';stamp=null;runElapsedMs=0;runSegmentStart=performance.now();
  $('run-clock').hidden=false;$('overlay').hidden=true;hud();
 }
@@ -1054,7 +1129,7 @@ function action(){
   const now=performance.now();if(now<stairReadyAt)return;stairReadyAt=now+350;
   floor=1-floor;map=floor?upperMap:groundMap;
   Object.assign(player,stairs[floor],{yaw:floor?-Math.PI/2:0,pitch:0});
-  next=null;routing=0;rush=false;landingGrace=floor?0:1.15;
+  next=null;routing=0;resetCharge(3.0);landingGrace=floor?0:1.15;
   notice(floor?(phase==='calm'?'Склад можно осмотреть. Приправа ждёт у тарелки внизу.':'Склад. Кабан остался внизу.'):'Ты снова в столовой.');
   return;
  }
@@ -1072,7 +1147,7 @@ function action(){
   if(gotPasta&&gotSauce){cooked=true;notice('Болоньезе готово. Неси к подаче!');}
   else notice('Для блюда нужны паста и соус.');
  }else if(quest==='cook'&&!served&&gap(player,serve)<.94){
-  if(cooked){served=true;stunUntil=hunt+2.55;distracted=true;rush=false;routing=0;notice('Кабан отвлёкся. Забирай ключ!');}
+  if(cooked){served=true;stunUntil=hunt+2.55;distracted=true;resetCharge(4);routing=0;notice('Кабан отвлёкся. Забирай ключ!');}
   else notice('Сначала приготовь блюдо на плите.');
  }else if(gap(player,exit)<.96){
   if(unlocked()&&gotKey)end(true);
@@ -1082,6 +1157,32 @@ function action(){
 function look(dx,dy=0,source='mouse'){if(phase!=='calm'&&phase!=='chase')return;const sensitivity=(source==='touch'?prefs.touch:prefs.mouse)/100;
  player.yaw+=clamp(dx,-95,95)*.006*sensitivity;
  player.pitch=clamp(player.pitch-clamp(dy,-90,90)*.004*sensitivity*(prefs.invert?-1:1),-.31,.31);}
+// A charge is a short commitment down one clear lane, not faster homing around corners.
+function chargedMovement(dt){
+ if(landingGrace>0)return false;
+ if(charge==='windup'){
+  chargeLeft-=dt;
+  if(chargeLeft<=0){charge='dash';rush=true;chargeLeft=.84;}
+  return true;
+ }
+ if(charge==='dash'){
+  const d=3.9*Math.min(dt,Math.max(0,chargeLeft)),nx=boar.x+chargeX*d,ny=boar.y+chargeY*d;
+  chargeLeft-=dt;
+  const pass=clearBoarPath(boar.x,boar.y,nx,ny);
+  if(pass){boar.x=nx;boar.y=ny;}
+  if(!pass||chargeLeft<=0){charge='rest';rush=false;chargeLeft=.55;next=null;routing=0;}
+  return true;
+ }
+ if(charge==='rest'){chargeLeft-=dt;if(chargeLeft<=0)resetCharge(6.6);return true;}
+ chargeWait-=dt;if(chargeWait>0)return false;
+ chargeWait=.17;
+ const dx=player.x-boar.x,dy=player.y-boar.y,d=Math.hypot(dx,dy);
+ if(d<1.6||d>5.5)return false;
+ if(!clearBoarPath(boar.x,boar.y,player.x,player.y))return false;
+ chargeX=dx/d;chargeY=dy/d;boar.yaw=Math.atan2(dy,dx);
+ charge='windup';chargeLeft=.7;next=null;routing=0;
+ return true;
+}
 function step(dt){
  if(phase!=='calm'&&phase!=='chase')return;
  time+=dt;pepper=Math.max(0,pepper-1.6*dt);
@@ -1104,7 +1205,7 @@ function step(dt){
   if(floor){
    if(quest==='repair'&&!gotFuse&&gap(player,fuse)<.55){gotFuse=true;notice('Предохранитель взят. Вернись к щитку внизу.');}
    if(quest==='cook'&&!gotSauce&&gap(player,sauce)<.55){gotSauce=true;notice('Соус взят. Плита на первом этаже.');}
-   hud();return;
+   return;
   }
   hunt+=dt;landingGrace=Math.max(0,landingGrace-dt);
   if(unlocked()&&!gotKey&&gap(player,key)<.55){gotKey=true;notice('Ключ у тебя. К выходу!');}
@@ -1112,14 +1213,14 @@ function step(dt){
    if(!gotPasta&&gap(player,pasta)<.55){gotPasta=true;notice('Паста взята.');}
   }
   distracted=hunt<stunUntil;
-  rush=!distracted&&hunt>7&&((hunt-7+(run-1)%layouts.length*.6)%8.4)<1.02;
   if(hunt>1.45&&!distracted){
-   routing-=dt;if(routing<=0){next=nextTile(boar,player);routing=.105;}
-   if(next){const a=Math.atan2(next.y-boar.y,next.x-boar.x),d=gap(boar,next),st=Math.min(d,dt*(rush?3.46:2.48));if(d>.002){boar.yaw=a;walk(boar,Math.cos(a)*st,Math.sin(a)*st,.20);}if(d<.08)routing=0;}
+   if(!chargedMovement(dt)){
+    routing-=dt;if(routing<=0){next=nextTile(boar,player);routing=.105;}
+    if(next){const a=Math.atan2(next.y-boar.y,next.x-boar.x),d=gap(boar,next),st=Math.min(d,dt*2.48);if(d>.002){boar.yaw=a;walk(boar,Math.cos(a)*st,Math.sin(a)*st,BOAR_RADIUS);}if(d<.08)routing=0;}
+   }
    if(landingGrace===0&&gap(player,boar)<.49){end(false);return;}
   }
  }
- hud();
 }
 function drawRadar(){
  if(!rctx)return;const sx=radar.width/W,sy=radar.height/H;rctx.fillStyle='#140c0a';rctx.fillRect(0,0,radar.width,radar.height);
@@ -1148,7 +1249,7 @@ const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','Arrow
 addEventListener('keydown',e=>{if(graphicsLost||!renderer)return;
  if(!settingsPanel.hidden){if(e.code==='Escape'){e.preventDefault();settingsView(false);}return;}
  if(e.code==='Escape'&&phase==='paused'&&performance.now()-unlockPausedAt<180){e.preventDefault();return;}
- if(gameKeys.has(e.code)){if(phase==='calm'||phase==='chase'){held.add(e.code);e.preventDefault();}}else if(!e.repeat&&e.code==='KeyE'){if(phase==='intro')advancePrologue();else action();e.preventDefault();}else if(!e.repeat&&(e.code==='Escape'||e.code==='KeyP')){if((phase==='intro'||phase==='cutscene')&&e.code==='Escape')finishPrologue();else pause();e.preventDefault();}});
+ if(gameKeys.has(e.code)){if(phase==='calm'||phase==='chase'){if(!e.repeat||held.has(e.code))held.add(e.code);e.preventDefault();}}else if(!e.repeat&&e.code==='KeyE'){if(phase==='intro')advancePrologue();else action();e.preventDefault();}else if(!e.repeat&&(e.code==='Escape'||e.code==='KeyP')){if((phase==='intro'||phase==='cutscene')&&e.code==='Escape')finishPrologue();else pause();e.preventDefault();}});
 addEventListener('keyup',e=>held.delete(e.code));
 addEventListener('blur',()=>{controlsOff();if(phase==='calm'||phase==='chase')pause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(phase==='calm'||phase==='chase'))pause();});
@@ -1156,7 +1257,14 @@ addEventListener('astra-move',e=>{if(phase==='calm'||phase==='chase'){const {x=0
 addEventListener('astra-sprint',e=>{touchSprint=!!e.detail?.active&&(phase==='calm'||phase==='chase')&&stamina>.18;});
 addEventListener('astra-look',e=>{const {dx=0,dy=0,source='touch'}=e.detail||{};look(dx,dy,source);});
 const playing=()=>phase==='calm'||phase==='chase';
-let hadMouseLock=false,unlockPausedAt=-Infinity;
+let hadMouseLock=false,unlockPausedAt=-Infinity,releaseForTouch=false;
+window.addEventListener('astra-input-mode',e=>{
+ controlsOff();hud();
+ if(e.detail==='touch'&&document.pointerLockElement===canvas){
+  releaseForTouch=true;
+  try{document.exitPointerLock();}catch{releaseForTouch=false;}
+ }
+});
 canvas.addEventListener('contextmenu',e=>{if(playing())e.preventDefault();});
 canvas.addEventListener('pointerdown',e=>{
  if(e.pointerType!=='mouse'||!playing()||document.pointerLockElement===canvas)return;
@@ -1169,17 +1277,21 @@ canvas.addEventListener('pointerdown',e=>{
 document.addEventListener('pointerlockchange',()=>{
  const locked=document.pointerLockElement===canvas;
  // Native Escape can release the mouse without forwarding its keydown to the game.
- if(hadMouseLock&&!locked){dragging=null;if(playing()){unlockPausedAt=performance.now();pause();}}
+ if(hadMouseLock&&!locked){dragging=null;if(playing()&&!releaseForTouch){unlockPausedAt=performance.now();pause();}releaseForTouch=false;}
  hadMouseLock=locked;
 });
 canvas.addEventListener('pointermove',e=>{if(document.pointerLockElement!==canvas&&dragging===e.pointerId)look(e.movementX||0,e.movementY||0);});
 for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(dragging===e.pointerId)dragging=null;});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas)look(e.movementX,e.movementY);});
-$('start').addEventListener('click',()=>{if(graphicsLost||!renderer||!scare.hidden)return;if(phase==='intro')advancePrologue();else if(phase==='paused')pause();else if(phase==='menu'||phase==='won'||phase==='lost')begin();});
+$('start').addEventListener('click',()=>{if(graphicsLost||!renderer||!scare.hidden||!settingsPanel.hidden)return;if(phase==='intro')advancePrologue();else if(phase==='paused')pause();else if(phase==='menu'||phase==='won'||phase==='lost')begin();});
 $('skip-prologue').addEventListener('click',finishPrologue);
 $('cutscene-skip').addEventListener('click',finishPrologue);
 $('pause').addEventListener('click',pause);$('action').addEventListener('click',action);
-function loop(now){frameId=null;if(graphicsLost)return;const dt=stamp===null?0:Math.min(.035,(now-stamp)/1000);stamp=now;step(dt);if(!scare.hidden&&typeof renderer.drawScare==='function'){if(scareStartedAt===null)scareStartedAt=now;if(scare.classList.contains('scare-3d')&&renderer.drawScare((now-scareStartedAt)/1000,scareReduced)===false)scare.classList.remove('scare-3d');nextFrame();return;}const camera=cinematicPlayer(now);renderer.draw({player:camera,floor,floorMap:map,stair:stairs[floor],cinemaGlance,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,seasoned,gotKey,gotFuse,powerOn,gotPasta,gotSauce,cooked,served,showKey:unlocked(),exitReady:unlocked()&&gotKey,distracted,run,rush,time:time+((phase==='menu'||phase==='intro'||phase==='cutscene')?now/1000:0),pepper});if(phase!=='cutscene')drawRadar();nextFrame();}
+let radarAt=0,radarFloor=-1;
+function loop(now){frameId=null;if(graphicsLost)return;
+ let dt=stamp===null?0:clamp((now-stamp)/1000,0,.15);stamp=now;
+ if(playing()){while(dt>1e-6&&playing()){const part=Math.min(dt,.025);step(part);dt-=part;}hud();}
+ if(!scare.hidden&&typeof renderer.drawScare==='function'){if(scareStartedAt===null)scareStartedAt=now;if(scare.classList.contains('scare-3d')&&renderer.drawScare((now-scareStartedAt)/1000,scareReduced)===false)scare.classList.remove('scare-3d');nextFrame();return;}const camera=cinematicPlayer(now);renderer.draw({player:camera,floor,floorMap:map,stair:stairs[floor],cinemaGlance,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,seasoned,gotKey,gotFuse,powerOn,gotPasta,gotSauce,cooked,served,showKey:unlocked(),exitReady:unlocked()&&gotKey,distracted,run,rush,time:time+((phase==='menu'||phase==='intro'||phase==='cutscene')?now/1000:0),pepper});if(playing()&&(floor!==radarFloor||now>=radarAt)){drawRadar();radarFloor=floor;radarAt=now+60;}nextFrame();}
 function nextFrame(){if(!graphicsLost&&frameId===null)frameId=requestAnimationFrame(loop);}
 if(renderer?.drawScare){
  canvas.addEventListener('webglcontextlost',event=>{
