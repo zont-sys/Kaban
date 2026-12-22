@@ -55,6 +55,14 @@
 #cinema-label{position:absolute;top:8px;left:8px;max-width:60%;padding:4px 5px;background:#0b0706eb;border-radius:4px}
 main:has(#cinema:not([hidden])) :is(.hud,.controls,#pause,.hint){visibility:hidden}
 #cinema-subtitle{position:absolute;inset:auto 0 0;margin:0;padding:7px 12px;text-align:center;color:#fff4db;background:#0b0706eb;font-size:clamp(.75rem,2.1vw,1.05rem);line-height:1.28;text-wrap:pretty}
+#scare-sound{flex:0 0 44px;width:44px;padding:4px 7px;font-size:1rem}#scare-sound[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+main:has(#boar-scare:not([hidden])) :is(.controls,#pause){visibility:hidden}
+#boar-scare{position:absolute;inset:0;z-index:5;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#291810,#090706 68%)}
+#scare-art{display:block;width:100%;height:100%;opacity:1;transform-origin:50% 56%;animation:boar-reveal .72s both;pointer-events:none}
+@keyframes boar-reveal{0%,24%{opacity:0;transform:scale(.88)}35%{opacity:1;transform:scale(1.09)}100%{opacity:1;transform:scale(1)}}
+#scare-skip{position:absolute;top:6px;right:6px;background:#1f1611e8;z-index:1;touch-action:manipulation}
+#scare-title{position:absolute;inset:auto 0 0;margin:0;padding:5px 7px;background:#100b08db;color:#ffdfaf;font:700 clamp(1rem,4vw,1.8rem)/1.1 Georgia,serif;text-align:center;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#scare-art{animation:none}}
 </style>
 </head>
 <body>
@@ -73,12 +81,33 @@ main:has(#cinema:not([hidden])) :is(.hud,.controls,#pause,.hint){visibility:hidd
       <button id="cutscene-skip" type="button">Пропустить</button>
       <p id="cinema-subtitle" role="status" aria-live="polite"></p>
     </div>
+    <div id="boar-scare" role="dialog" aria-modal="true" aria-labelledby="scare-title" hidden>
+      <svg id="scare-art" viewBox="0 0 360 238" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <radialGradient id="scare-fur"><stop stop-color="#764234"/><stop offset=".8" stop-color="#302019"/><stop offset="1" stop-color="#151111"/></radialGradient>
+          <radialGradient id="scare-snout"><stop stop-color="#b27662"/><stop offset="1" stop-color="#5e3328"/></radialGradient>
+        </defs>
+        <path d="M22 238Q37 193 73 184L111 172 249 172 287 184Q323 193 338 238Z" fill="#1c1917"/>
+        <path d="M91 80Q68 49 76 8L125 41Q147 34 160 25L169 34 182 18 190 35 205 25 218 39 236 42 288 8Q296 49 269 80Q285 118 264 166Q250 200 212 220Q181 234 147 220Q110 200 96 166Q75 118 91 80Z" fill="url(#scare-fur)" stroke="#674134" stroke-width="3"/>
+        <path d="M87 27L113 48l-15 17ZM274 27l-26 21 15 17Z" fill="#a25a45" opacity=".55"/>
+        <path d="M99 100l21-19 35 8-7 12-27-4ZM261 100l-21-19-35 8 7 12 27-4Z" fill="#160d0c"/>
+        <path d="M107 102q19-7 43 2-14 14-29 10-10-2-14-12ZM253 102q-19-7-43 2 14 14 29 10 10-2 14-12Z" fill="#d7864c"/>
+        <ellipse cx="128" cy="106" rx="5" ry="8" fill="#1b120d"/><ellipse cx="232" cy="106" rx="5" ry="8" fill="#1b120d"/>
+        <circle cx="128" cy="103" r="1.7" fill="#ffe3a1"/><circle cx="233" cy="103" r="1.7" fill="#ffe3a1"/>
+        <path d="M124 170Q179 144 236 170L231 198Q212 224 181 226Q147 224 129 198Z" fill="#160b09"/>
+        <path d="M142 186Q112 192 103 146Q95 166 106 188Q114 207 137 207ZM218 186Q248 192 257 146Q265 166 254 188Q246 207 223 207Z" fill="#e6c49c" stroke="#8d654c" stroke-width="2"/>
+        <path d="M127 149Q129 119 165 119L195 119Q232 119 233 149L222 178Q181 192 138 178Z" fill="url(#scare-snout)" stroke="#4b2720" stroke-width="3"/>
+        <path d="M147 148q10-8 22 0l-2 13q-13 8-22-1ZM213 148q-10-8-22 0l2 13q13 8 22-1Z" fill="#27130f"/>
+        <path d="M108 121l14 10m-18 4 14 7m-12 5 12 5M252 121l-14 10m18 4-14 7m12 5-12 5" fill="none" stroke="#b37959" stroke-width="1.5" opacity=".55"/>
+      </svg>
+      <button id="scare-skip" type="button">Пропустить</button><p id="scare-title">Кабан догнал</p>
+    </div>
     <div id="overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-text">
       <div class="card"><span id="story-label" class="kicker">Перед закрытием</span><h2 id="modal-title">Последняя щепотка</h2><p id="modal-text" aria-live="polite">В 00:07 кухонный принтер выплюнул чек на болоньезе.</p>
         <fieldset id="quest-picker" hidden><legend>Выбери маршрут</legend><div class="quest-options">
           <label class="quest-option"><input type="radio" name="quest" value="cook" checked><span>Приготовить болоньезе</span></label>
           <label class="quest-option"><input type="radio" name="quest" value="repair"><span>Починить выход</span></label>
-        </div></fieldset><div class="story-buttons"><button id="start" type="button">Смотреть пролог</button><button id="skip-prologue" type="button" hidden>Пропустить</button></div></div>
+        </div></fieldset><div class="story-buttons"><button id="scare-sound" type="button" aria-label="Звук скримера" aria-pressed="false" title="Включить звук скримера">♪</button><button id="start" type="button">Смотреть пролог</button><button id="skip-prologue" type="button" hidden>Пропустить</button></div></div>
     </div>
   </div>
   <div class="controls" aria-label="Управление на сенсорном экране">
@@ -207,17 +236,22 @@ function createRenderer(canvas, map) {
   }
   const box=(...args)=>shape(false,...args), ball=(...args)=>shape(true,...args);
   function mesh(build){data=[];build();const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return {buffer,count:data.length/9};}
-  const room=mesh(()=>{map.forEach((row,j)=>{for(let i=0;i<row.length;i++){
+  const makeRoom=(tiles,upper)=>mesh(()=>{tiles.forEach((row,j)=>{for(let i=0;i<row.length;i++){
     const x=i+.5,z=j+.5;
     if(row[i]==='#'){
-      box(x,.88,z,1,1.76,1,0x493a41);box(x,.12,z,1.01,.16,1.01,0x76504a);
-      box(x,1.28,z,1.006,.08,1.006,0x8c6255);
+      box(x,.88,z,1,1.76,1,upper?0x344653:0x493a41);box(x,.12,z,1.01,.16,1.01,upper?0x4c6267:0x76504a);
+      box(x,1.28,z,1.006,.08,1.006,upper?0x718b90:0x8c6255);
       box(x,1.49,z,1.003,.014,1.003,0x392c36);
     }else{
-      box(x,-.05,z,.985,.10,.985,(i+j)%2?0x61545d:0x837075);
+      box(x,-.05,z,.985,.10,.985,upper?((i+j)%2?0x46525b:0x697880):((i+j)%2?0x61545d:0x837075));
       box(x,1.80,z,1,.08,1,0x473842);
     }
   }});});
+  const rooms=[makeRoom(map,false)];
+  const stairMesh=mesh(()=>{
+    for(let i=0;i<4;i++){const h=.09+i*.105;box(-.34+i*.21,h*.5,0,.24,h,.72,0x677578);box(-.34+i*.21,h+.008,0,.18,.018,.70,0x90d9df);}
+    for(const z of [-.38,.38]){box(.27,.30,z,.036,.60,.038,0x95c6c7);box(-.25,.25,z,.037,.50,.037,0x95c6c7);box(0,.52,z,.57,.038,.038,0x759d9d);}
+  });
   const chef=mesh(()=>{
     ball(-.056,.29,0,.49,.55,.47,0x624349);box(-.047,.25,0,.38,.35,.36,0x95745f);
     ball(.05,.62,0,.45,.34,.43,0x84584f);ball(.224,.558,0,.24,.15,.25,0xbb746a);
@@ -286,15 +320,22 @@ function createRenderer(canvas, map) {
   const closed=makeDoor(false),ready=makeDoor(true);
   const spark=mesh(()=>box(0,0,0,.027,.027,.027,0xff8750));
   function paint(m,x=0,y=0,z=0,yaw=0){gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);for(let i=0;i<a.length;i++){gl.enableVertexAttribArray(a[i]);gl.vertexAttribPointer(a[i],3,gl.FLOAT,false,36,i*12);}gl.uniform3f(u.offset,x,y,z);gl.uniform2f(u.turn,Math.cos(yaw),Math.sin(yaw));gl.drawArrays(gl.TRIANGLES,0,m.count);}
-  return {draw({player,cinemaGlance=0,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,gotKey,gotFuse=false,powerOn=false,gotPasta=false,gotSauce=false,cooked=false,served=false,showKey=false,exitReady=false,distracted=false,rush=false,time=0,pepper=0,seasoned=false}){
+  return {draw({player,floor=0,floorMap=map,stair,cinemaGlance=0,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,gotKey,gotFuse=false,powerOn=false,gotPasta=false,gotSauce=false,cooked=false,served=false,showKey=false,exitReady=false,distracted=false,rush=false,time=0,pepper=0,seasoned=false}){
     const dpr=Math.min(1.5,globalThis.devicePixelRatio||1),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     const yaw=player.yaw||0,pitch=player.pitch||0,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
     gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform3f(u.eye,player.x,.99,player.y);gl.uniform3f(u.front,cy*cp,sp,sy*cp);
     gl.uniform3f(u.side,-sy,0,cy);gl.uniform3f(u.up,-cy*sp,cp,-sy*sp);
-    gl.uniform1f(u.aspect,w/h);gl.uniform1f(u.threat,phase==='chase'||phase==='lost'?(rush?1.55:1):0);
-    paint(room);paint(tableMesh,table.x,0,table.y);
+    gl.uniform1f(u.aspect,w/h);gl.uniform1f(u.threat,!floor&&(phase==='chase'||phase==='lost')?(rush?1.55:1):0);
+    paint(rooms[floor]||(rooms[floor]=makeRoom(floorMap,!!floor)));
+    if(stair)paint(stairMesh,stair.x,0,stair.y,floor?-Math.PI/2:Math.PI/2);
+    if(floor){
+      if(seasoned&&quest==='repair'&&fuse&&!gotFuse)paint(fuseMesh,fuse.x,.42+Math.sin(time*2.7+.4)*.06,fuse.y,-time*1.35);
+      if(seasoned&&quest==='cook'&&sauce&&!gotSauce)paint(sauceMesh,sauce.x,.43+Math.sin(time*2.7+.7)*.043,sauce.y,-time*.75);
+      return;
+    }
+    paint(tableMesh,table.x,0,table.y);
     const chase=seasoned||phase==='chase'||phase==='lost'||gotKey;
     const charging=chase&&!distracted;
     const idleYaw=Math.atan2(table.y-boar.y,table.x-boar.x);
@@ -311,9 +352,7 @@ function createRenderer(canvas, map) {
       paint(powerOn?powerOnPanel:powerOffPanel,power.x+dx*.38,0,power.y+dz*.38,
         mount?Math.atan2(-dz,-dx):Math.atan2(player.y-power.y,player.x-power.x));
     }
-    if(seasoned&&quest==='repair'&&fuse&&!gotFuse)paint(fuseMesh,fuse.x,.42+Math.sin(time*2.7+.4)*.06,fuse.y,-time*1.35);
     if(seasoned&&quest==='cook'&&pasta&&!gotPasta)paint(dryPastaMesh,pasta.x,.45+Math.sin(time*2.7)*.043,pasta.y,time*.85);
-    if(seasoned&&quest==='cook'&&sauce&&!gotSauce)paint(sauceMesh,sauce.x,.43+Math.sin(time*2.6+.7)*.043,sauce.y,-time*.75);
     if(seasoned&&quest==='cook'&&stove)paint(cooked?stoveHot:stoveCold,stove.x,0,stove.y);
     if(seasoned&&quest==='cook'&&serve&&!served)paint(cooked?serveReady:serveIdle,serve.x,0,serve.y);
     if(seasoned&&showKey&&!gotKey&&key)paint(brass,key.x,.36+Math.sin(time*3)*.055,key.y,time*1.7);
@@ -326,21 +365,29 @@ function createRenderer(canvas, map) {
 'use strict';
 (() => {
 const $=id=>document.getElementById(id), canvas=$('stage');
-const map=[
+const groundMap=[
  '##################','#....#......#...K#','#.T..#..##..#....#','#..S....##.......#',
  '#.###.#######.##.#','#...#.........##.#','###.#.#####.#....#','#...#...#...#.#..#',
  '#.#####.#.###.#..#','#.......#.....#..#','#.#####.#######..#','#...............E#',
  '##################'
 ];
+const upperMap=[
+ '##################','#######...########','#....##...##....##','#....##...##....##',
+ '#...............##','#.####.#.##.###.##','#.#....#....#...##','#.#.##.######.#.##',
+ '#...............##','#.###.#.#####.#.##','#......###......##','##################','##################'
+];
+let map=groundMap,floor=0,landingGrace=0;
 const W=map[0].length,H=map.length;
 const cell=c=>{const y=map.findIndex(row=>row.includes(c));return{x:map[y].indexOf(c)+.5,y:y+.5};};
 const tile=(x,y)=>({x:x+.5,y:y+.5});
 const table=cell('T'), entry=cell('S'), exit=cell('E');
+const stairs=[tile(6,5),tile(1,10)];
+const atStair=()=>gap(player,stairs[floor])<.84;
 const stove=tile(9,5), serve=tile(13,5), power=tile(13,5);
 const layouts=[
- {name:'Горячий цех',key:tile(16,6),fuse:tile(8,5),pasta:tile(5,3),sauce:tile(7,5)},
- {name:'Кладовая',key:tile(16,3),fuse:tile(5,4),pasta:tile(6,3),sauce:tile(6,5)},
- {name:'Служебный ход',key:tile(15,9),fuse:tile(11,5),pasta:tile(5,4),sauce:tile(8,5)}
+ {name:'Горячий цех',key:tile(16,6),fuse:tile(5,8),pasta:tile(5,3),sauce:tile(6,6)},
+ {name:'Кладовая',key:tile(16,3),fuse:tile(3,6),pasta:tile(6,3),sauce:tile(7,8)},
+ {name:'Служебный ход',key:tile(15,9),fuse:tile(8,4),pasta:tile(5,4),sauce:tile(4,4)}
 ];
 let run=0,layout=layouts[0],quest='cook',key=layout.key,fuse=layout.fuse,pasta=layout.pasta,sauce=layout.sauce;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -427,7 +474,7 @@ function questPicker(show){const e=$('quest-picker');if(e)e.hidden=!show;}
 function notice(text){flash=text;flashUntil=time+2.25;hud();}
 function hud(){
  const states={intro:'Пролог',cutscene:'Пролог',menu:'Тишина',calm:'Ужин',chase:'Погоня',paused:'Пауза',won:'Свобода',lost:'Пойман'};
- const phaseTitle=phase==='chase'&&rush?'Кабан ускорился':states[phase];
+ const phaseTitle=phase==='chase'&&rush&&!floor?'Кабан ускорился':states[phase];
  const act='E или «Действие»: ';
  const nearTable=gap(player,table)<1.56, nearExit=gap(player,exit)<.96;
  let goal='Подойди к столу с пастой.';
@@ -437,21 +484,24 @@ function hud(){
  if(phase==='chase'){
   if(gotKey)goal=nearExit?act+'открыть выход.':'К зелёному выходу на мини-карте.';
   else if(unlocked())goal='Ключ доступен. Ищи жёлтую отметку.';
-  else if(quest==='repair')goal=!gotFuse?'Найди голубой предохранитель.':gap(player,power)<.94?act+'вставить предохранитель.':'К синему щитку на мини-карте.';
+  else if(quest==='repair')goal=!gotFuse?'Предохранитель на 2-м этаже. Ищи лестницу.':gap(player,power)<.94?act+'вставить предохранитель.':'К синему щитку на мини-карте.';
   else if(cooked)goal=gap(player,serve)<.94?act+'подать блюдо.':'Неси блюдо к подаче (розовый квадрат).';
   else if(gotPasta&&gotSauce)goal=gap(player,stove)<.94?act+'приготовить болоньезе.':'К плите (оранжевый квадрат).';
-  else goal='Собери пасту и соус: белая и красная отметки.';
+  else goal=!gotPasta?'Возьми пасту (белая точка на 1-м этаже).':'Соус на 2-м этаже. Ищи лестницу.';
+  if(floor)goal=(quest==='cook'?gotSauce:gotFuse)?'Возвращайся к лестнице на 1-й этаж.':'Ищи нужный предмет на мини-карте. Кабан внизу.';
  }
  if(phase==='won')goal='Дверь закрылась за тобой.';
  if(phase==='lost')goal='Кабан тебя догнал.';
  if(phase==='paused')goal='Время остановлено.';
  if(flashUntil>time&&(phase==='calm'||phase==='chase'))goal=flash;
+ if(phase==='chase'&&atStair())goal=act+(floor?'спуститься на 1-й этаж.':'подняться на 2-й этаж.');
  copyText('phase',phaseTitle);copyText('objective',goal);
  copyText('inventory',quest==='repair'?'Пред. '+(gotFuse?'✓':'×')+' · Ток '+(powerOn?'✓':'×')+' · Ключ '+(gotKey?'✓':'×'):'Паста '+(gotPasta?'✓':'×')+' · Соус '+(gotSauce?'✓':'×')+' · Ключ '+(gotKey?'✓':'×'));
- copyText('run',run?'#'+run+' · '+layout.name:'3 раскладки');
+ copyText('run',run?'#'+run+' · Этаж '+(floor+1)+' · '+layout.name:'2 этажа · 3 раскладки');
  copyText('stamina','Рывок '+Math.floor(stamina*10)*10+'%');
 }
 function begin(){
+ floor=0;map=groundMap;landingGrace=0;
  layout=layouts[run++%layouts.length];({key,fuse,pasta,sauce}=layout);
  quest=document.querySelector('[name="quest"]:checked')?.value==='repair'?'repair':'cook';
  player=makePlayer();boar=makeBoar();seasoned=gotKey=gotFuse=powerOn=gotPasta=gotSauce=cooked=served=rush=distracted=false;
@@ -463,7 +513,62 @@ function pause(){
  else if(phase==='paused'){phase=resume;controlsOff();stamp=null;$('overlay').hidden=true;}
  hud();
 }
-function end(won){phase=won?'won':'lost';controlsOff();questPicker(true);try{if(document.pointerLockElement===canvas)document.exitPointerLock();}catch{}show(won?'Ты выбрался!':'Кабан догнал',won?(quest==='cook'?'Из зала снова донёсся стук вилки. Принтер выплюнул ещё один чек: «Заказ принят». Ты уже был по ту сторону двери.':'Когда включился свет над выходом, принтер напечатал последнее: «Смена закрыта». На этот раз дверь поддалась.'):'Стук вилки стих. Смена ещё не закрыта. Следи за мини-картой и береги рывок.','Играть снова');hud();}
+const scare=$('boar-scare'), scareSkip=$('scare-skip'), scareSound=$('scare-sound');
+const AudioCtor=window.AudioContext||window.webkitAudioContext;
+let scareAudio=null,scareGain=null,scareToneTimer=0,scareEndTimer=0,scareEnabled=false;
+try{scareEnabled=localStorage.getItem('kaban.scare-sound')==='on';}catch{}
+function syncScareSound(){
+ scareSound.setAttribute('aria-pressed',String(scareEnabled));
+ scareSound.textContent=scareEnabled?'♪':'♪×';
+ scareSound.title=scareEnabled?'Выключить звук скримера':'Включить звук скримера';
+}
+function unlockScareSound(){
+ if(!AudioCtor||!scareEnabled)return;
+ try{scareAudio ||= new AudioCtor();if(scareAudio.state==='suspended')scareAudio.resume().catch(()=>{});}catch{}
+}
+function stopScareTone(){
+ if(!scareGain)return;
+ const gain=scareGain;scareGain=null;
+ try{gain.gain.cancelScheduledValues(scareAudio.currentTime);gain.gain.setTargetAtTime(0,scareAudio.currentTime,.01);}catch{}
+}
+function playScareTone(){
+ if(!scareEnabled||scareAudio?.state!=='running')return;
+ try{
+  const t=scareAudio.currentTime, gain=scareAudio.createGain(), voice=scareAudio.createOscillator();
+  scareGain=gain;gain.connect(scareAudio.destination);voice.connect(gain);voice.type='triangle';
+  voice.frequency.setValueAtTime(118,t);voice.frequency.exponentialRampToValueAtTime(56,t+.28);
+  gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.09,t+.032);gain.gain.exponentialRampToValueAtTime(.001,t+.31);
+  voice.onended=()=>{gain.disconnect();if(scareGain===gain)scareGain=null;};voice.start(t);voice.stop(t+.32);
+ }catch{}
+}
+scareSound.disabled=!AudioCtor;if(!AudioCtor)scareEnabled=false;syncScareSound();
+scareSound.addEventListener('click',()=>{
+ scareEnabled=!scareEnabled;syncScareSound();
+ try{localStorage.setItem('kaban.scare-sound',scareEnabled?'on':'off');}catch{}
+ if(scareEnabled)unlockScareSound();else stopScareTone();
+});
+addEventListener('pointerdown',unlockScareSound,{capture:true});
+addEventListener('keydown',e=>{
+ if(!scare.hidden&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();finishScare();return;}
+ unlockScareSound();
+},{capture:true});
+scareSkip.addEventListener('click',finishScare);
+function finishScare(){
+ if(scare.hidden)return;
+ clearTimeout(scareToneTimer);clearTimeout(scareEndTimer);stopScareTone();scare.hidden=true;
+ showOutcome(false);$('start').focus({preventScroll:true});
+}
+function showOutcome(won){questPicker(true);show(won?'Ты выбрался!':'Кабан догнал',won?(quest==='cook'?'Из зала снова донёсся стук вилки. Принтер выплюнул ещё один чек: «Заказ принят». Ты уже был по ту сторону двери.':'Когда включился свет над выходом, принтер напечатал последнее: «Смена закрыта». На этот раз дверь поддалась.'):'Стук вилки стих. Смена ещё не закрыта. Следи за мини-картой и береги рывок.','Играть снова');hud();}
+function end(won){
+ if(!scare.hidden)return;
+ phase=won?'won':'lost';controlsOff();
+ try{if(document.pointerLockElement===canvas)document.exitPointerLock();}catch{}
+ if(won){showOutcome(true);return;}
+ questPicker(false);$('overlay').hidden=true;scare.hidden=false;hud();scareSkip.focus({preventScroll:true});
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!reduced)scareToneTimer=setTimeout(playScareTone,175);
+ scareEndTimer=setTimeout(finishScare,1350);
+}
 function action(){
  if(phase==='calm'){
   if(gap(player,table)>=1.56){notice('Приправа на столе. Подойди ближе.');return;}
@@ -471,6 +576,14 @@ function action(){
   return;
  }
  if(phase!=='chase')return;
+ if(atStair()){
+  floor=1-floor;map=floor?upperMap:groundMap;
+  Object.assign(player,stairs[floor],{yaw:floor?-Math.PI/2:0,pitch:0});
+  next=null;routing=0;rush=false;landingGrace=floor?0:1.15;
+  notice(floor?'Склад. Кабан остался внизу.':'Ты снова в столовой.');
+  return;
+ }
+ if(floor)return;
  if(quest==='repair'&&!powerOn&&gap(player,power)<.94){
   if(gotFuse){powerOn=true;notice('Питание включено. Ключ доступен.');}
   else notice('В щитке нет предохранителя.');
@@ -504,35 +617,44 @@ function step(dt){
  const vy=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt/norm;
  walk(player,vx,vy,.20);
  if(phase==='chase'){
-  hunt+=dt;
+  if(floor){
+   if(quest==='repair'&&!gotFuse&&gap(player,fuse)<.55){gotFuse=true;notice('Предохранитель взят. Вернись к щитку внизу.');}
+   if(quest==='cook'&&!gotSauce&&gap(player,sauce)<.55){gotSauce=true;notice('Соус взят. Плита на первом этаже.');}
+   hud();return;
+  }
+  hunt+=dt;landingGrace=Math.max(0,landingGrace-dt);
   if(unlocked()&&!gotKey&&gap(player,key)<.55){gotKey=true;notice('Ключ у тебя. К выходу!');}
-  if(quest==='repair'&&!gotFuse&&gap(player,fuse)<.55){gotFuse=true;notice('Предохранитель взят. К щитку!');}
   if(quest==='cook'){
    if(!gotPasta&&gap(player,pasta)<.55){gotPasta=true;notice('Паста взята.');}
-   if(!gotSauce&&gap(player,sauce)<.55){gotSauce=true;notice('Соус взят.');}
   }
   distracted=hunt<stunUntil;
   rush=!distracted&&hunt>7&&((hunt-7+(run-1)%layouts.length*.6)%8.4)<1.02;
   if(hunt>1.45&&!distracted){
    routing-=dt;if(routing<=0){next=nextTile(boar,player);routing=.105;}
    if(next){const a=Math.atan2(next.y-boar.y,next.x-boar.x),d=gap(boar,next),st=Math.min(d,dt*(rush?3.46:2.48));if(d>.002){boar.yaw=a;walk(boar,Math.cos(a)*st,Math.sin(a)*st,.20);}if(d<.08)routing=0;}
-   if(gap(player,boar)<.49){end(false);return;}
+   if(landingGrace===0&&gap(player,boar)<.49){end(false);return;}
   }
  }
  hud();
 }
 function drawRadar(){
  if(!rctx)return;const sx=radar.width/W,sy=radar.height/H;rctx.fillStyle='#140c0a';rctx.fillRect(0,0,radar.width,radar.height);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){rctx.fillStyle=map[y][x]==='#'?'#422624':'#1f181a';rctx.fillRect(x*sx,y*sy,Math.ceil(sx),Math.ceil(sy));}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){rctx.fillStyle=map[y][x]==='#'?(floor?'#374d59':'#422624'):(floor?'#17232a':'#1f181a');rctx.fillRect(x*sx,y*sy,Math.ceil(sx),Math.ceil(sy));}
  const dot=(p,c)=>{rctx.fillStyle=c;rctx.beginPath();rctx.arc(p.x*sx,p.y*sy,Math.min(sx,sy)*.32,0,Math.PI*2);rctx.fill();};
  const square=(p,c)=>{rctx.fillStyle=c;rctx.fillRect((p.x-.27)*sx,(p.y-.27)*sy,sx*.54,sy*.54);};
- dot(table,'#ffd181');
- if(seasoned){
-  if(unlocked()&&!gotKey)dot(key,'#ffe05f');
-  if(quest==='repair'){if(!gotFuse)dot(fuse,'#6be3ff');if(!powerOn)square(power,'#5fa8ff');}
-  else if(!served){if(!gotPasta)dot(pasta,'#fff2bd');if(!gotSauce)dot(sauce,'#f76751');if(gotPasta&&gotSauce&&!cooked)square(stove,'#ffb35a');if(cooked)square(serve,'#ff94bc');}
+ square(stairs[floor],'#9de9ed');
+ if(floor){
+  if(quest==='repair'&&!gotFuse)dot(fuse,'#6be3ff');
+  if(quest==='cook'&&!gotSauce)dot(sauce,'#f76751');
+ }else{
+  dot(table,'#ffd181');
+  if(seasoned){
+   if(unlocked()&&!gotKey)dot(key,'#ffe05f');
+   if(quest==='repair'){if(gotFuse&&!powerOn)square(power,'#5fa8ff');}
+   else if(!served){if(!gotPasta)dot(pasta,'#fff2bd');if(gotPasta&&gotSauce&&!cooked)square(stove,'#ffb35f');if(cooked)square(serve,'#ff94bc');}
+  }
+  dot(exit,gotKey&&unlocked()?'#95f585':'#447955');dot(boar,seasoned?(rush?'#ff8b67':'#dc5c42'):'#a66f4c');
  }
- dot(exit,gotKey&&unlocked()?'#95f585':'#447955');dot(boar,seasoned?(rush?'#ff8b67':'#dc5c42'):'#a66f4c');
  rctx.save();rctx.translate(player.x*sx,player.y*sy);rctx.rotate(player.yaw);rctx.beginPath();rctx.moveTo(sx*.58,0);rctx.lineTo(-sx*.37,sy*.28);rctx.lineTo(-sx*.37,-sy*.28);rctx.closePath();rctx.fillStyle='#fff9de';rctx.fill();rctx.restore();
 }
 const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','ShiftLeft','ShiftRight']);
@@ -551,18 +673,18 @@ $('start').addEventListener('click',()=>{if(!renderer)return;if(phase==='intro')
 $('skip-prologue').addEventListener('click',finishPrologue);
 $('cutscene-skip').addEventListener('click',finishPrologue);
 $('pause').addEventListener('click',pause);$('action').addEventListener('click',action);
-function loop(now){const dt=stamp===null?0:Math.min(.035,(now-stamp)/1000);stamp=now;step(dt);const camera=cinematicPlayer(now);renderer.draw({player:camera,cinemaGlance,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,seasoned,gotKey,gotFuse,powerOn,gotPasta,gotSauce,cooked,served,showKey:unlocked(),exitReady:unlocked()&&gotKey,distracted,run,rush,time:time+((phase==='menu'||phase==='intro'||phase==='cutscene')?now/1000:0),pepper});if(phase!=='cutscene')drawRadar();requestAnimationFrame(loop);}
+function loop(now){const dt=stamp===null?0:Math.min(.035,(now-stamp)/1000);stamp=now;step(dt);const camera=cinematicPlayer(now);renderer.draw({player:camera,floor,floorMap:map,stair:stairs[floor],cinemaGlance,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,seasoned,gotKey,gotFuse,powerOn,gotPasta,gotSauce,cooked,served,showKey:unlocked(),exitReady:unlocked()&&gotKey,distracted,run,rush,time:time+((phase==='menu'||phase==='intro'||phase==='cutscene')?now/1000:0),pepper});if(phase!=='cutscene')drawRadar();requestAnimationFrame(loop);}
 function makeRaycast(target){
  let g;try{g=target.getContext('2d');}catch{return null;}if(!g)return null;
  const dw=target.width,dh=target.height,columns=160,depth=new Float32Array(columns);
- function draw({player:p,boar:b,seasoned,quest,gotKey,gotFuse,powerOn,gotPasta,gotSauce,cooked,served,showKey,exitReady,time,pepper}){
+ function draw({player:p,boar:b,floor,stair,seasoned,quest,gotKey,gotFuse,powerOn,gotPasta,gotSauce,cooked,served,showKey,exitReady,time,pepper}){
   const cx=dw/2,cy=dh*(.5+p.pitch*.64), focal=dw/.99;
-  const sky=g.createLinearGradient(0,0,0,dh);sky.addColorStop(0,'#1b111e');sky.addColorStop(.53,'#392218');sky.addColorStop(1,'#140f0f');g.fillStyle=sky;g.fillRect(0,0,dw,dh);
+  const sky=g.createLinearGradient(0,0,0,dh);sky.addColorStop(0,floor?'#16272f':'#1b111e');sky.addColorStop(.53,floor?'#334d58':'#392218');sky.addColorStop(1,floor?'#111b24':'#140f0f');g.fillStyle=sky;g.fillRect(0,0,dw,dh);
   for(let i=0;i<columns;i++){
    const a=p.yaw+Math.atan((i/columns-.5)*dw/focal),vx=Math.cos(a),vy=Math.sin(a);let d=.06;
    while(d<24&&!blocked(p.x+vx*d,p.y+vy*d))d+=.035;
    d*=Math.cos(a-p.yaw);depth[i]=d;const h=focal*1.35/Math.max(.09,d),light=clamp(1.05-d*.062,.20,.88);
-   g.fillStyle='rgb('+Math.round(129*light)+','+Math.round(73*light)+','+Math.round(61*light)+')';g.fillRect(i*dw/columns,cy-h*.60,dw/columns+1,h);
+   g.fillStyle='rgb('+Math.round((floor?77:129)*light)+','+Math.round((floor?104:73)*light)+','+Math.round((floor?120:61)*light)+')';g.fillRect(i*dw/columns,cy-h*.60,dw/columns+1,h);
   }
   const sprite=(o,type)=>{
    const dx=o.x-p.x,dy=o.y-p.y,z=dx*Math.cos(p.yaw)+dy*Math.sin(p.yaw),lateral=-dx*Math.sin(p.yaw)+dy*Math.cos(p.yaw);if(z<.20)return;
@@ -576,13 +698,26 @@ function makeRaycast(target){
     ell(-.5,.09,.078,.15,'#f3d9aa');ell(.5,.09,.078,.15,'#f3d9aa');
    }else if(type==='table'){g.fillStyle='#824b2e';g.fillRect(-.65,.11,1.30,.42);ell(0,.12,.65,.25,'#94563c');ell(0,.08,.33,.13,'#ffe1a0');ell(0,.05,.23,.09,'#db873a');ell(0,.045,.12,.045,'#b64430');}
    else if(type==='key'){g.fillStyle='#ffdc48';g.fillRect(-.09,-.59,.18,.52);ell(0,-.63,.19,.16,'#ffe581');}
+   else if(type==='stairs'){for(let i=0;i<4;i++){g.fillStyle=i%2?'#69848a':'#9de9ed';g.fillRect(-.44,i*.093,.88,.087);}}
    else if(type!=='exit'){
     const tones={fuse:'#72ddff',power:powerOn?'#95f585':'#5fa8ff',pasta:'#fff2bd',sauce:'#f76751',stove:'#ffb35a',serve:'#ff94bc'};
     g.fillStyle=tones[type];g.fillRect(-.16,-.52,.32,.34);g.fillStyle='#221815';g.fillRect(-.09,-.46,.18,.08);
    }else{g.fillStyle=exitReady?'#3f815c':'#304c42';g.fillRect(-.41,-1.62,.82,1.66);g.fillStyle='#e7c179';g.fillRect(.20,-.73,.08,.09);}
    g.restore();
   };
-  const props=[[table,'table'],[exit,'exit'],[b,'boar']];if(seasoned){if(showKey&&!gotKey)props.push([key,'key']);if(quest==='repair'){if(!gotFuse)props.push([fuse,'fuse']);props.push([power,'power']);}else if(!served){if(!gotPasta)props.push([pasta,'pasta']);if(!gotSauce)props.push([sauce,'sauce']);if(gotPasta&&gotSauce&&!cooked)props.push([stove,'stove']);if(cooked)props.push([serve,'serve']);}}props.sort((a,b)=>gap(b[0],p)-gap(a[0],p));for(const [o,type] of props)sprite(o,type);
+  const props=[[stair,'stairs']];
+  if(floor){
+   if(seasoned&&quest==='repair'&&!gotFuse)props.push([fuse,'fuse']);
+   if(seasoned&&quest==='cook'&&!gotSauce)props.push([sauce,'sauce']);
+  }else{
+   props.push([table,'table'],[exit,'exit'],[b,'boar']);
+   if(seasoned){
+    if(showKey&&!gotKey)props.push([key,'key']);
+    if(quest==='repair')props.push([power,'power']);
+    else if(!served){if(!gotPasta)props.push([pasta,'pasta']);if(gotPasta&&gotSauce&&!cooked)props.push([stove,'stove']);if(cooked)props.push([serve,'serve']);}
+   }
+  }
+  props.sort((a,b)=>gap(b[0],p)-gap(a[0],p));for(const [o,type] of props)sprite(o,type);
   if(pepper>0){g.fillStyle='rgba(170,72,37,'+(pepper*.10)+')';g.fillRect(0,0,dw,dh);}
  }
  return {draw};
