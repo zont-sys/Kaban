@@ -8,25 +8,74 @@
 <style>
 :root{color-scheme:dark;--paper:#f0e2bf;--muted:#c0ae8d;--gold:#ffbf78;--line:#665843;--night:#101510;--panel:#1b211a}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 42% 0%,#3a3525 0,transparent 58%),var(--night);color:var(--paper);font:500 15px/1.35 system-ui,sans-serif;overscroll-behavior:none}main{width:min(100%,920px);margin:auto;padding:max(9px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}.mast{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 7px}.kicker{display:block;color:var(--gold);font:700 .65rem/1.3 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}.brand{margin:1px 0 0;color:var(--paper);font:700 clamp(1.22rem,5vw,2.25rem)/1 Georgia,serif}.hud{display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;padding:6px 9px;margin:0 0 7px;background:#1f241bd9;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:.77rem}#objective{color:var(--paper);font-weight:650}#phase{color:var(--gold);white-space:nowrap}button{border:1px solid #776447;border-radius:8px;background:#27271c;color:var(--paper);font:700 .8rem/1 system-ui,sans-serif;min-height:44px;min-width:44px;padding:8px 12px;cursor:pointer;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}button:hover{border-color:var(--gold)}button:active{background:#44412a}button:focus-visible,canvas:focus-visible{outline:2px solid #ffc680;outline-offset:2px}.view{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:#0b0d0a;box-shadow:0 10px 24px #0008}canvas{display:block;width:100%;height:auto;aspect-ratio:864/624;max-height:64svh;object-fit:contain;touch-action:none}#overlay{position:absolute;inset:0;display:grid;place-items:center;padding:9px;background:radial-gradient(ellipse,#15170f94,#050705eb);text-align:center;overflow:auto;touch-action:pan-y}.card{width:min(100%,27rem);padding:clamp(10px,3vw,26px);border:1px solid #806346;border-radius:10px;background:#1b1b13ef;box-shadow:0 10px 40px #0009}.card h2{margin:4px 0 6px;font:700 clamp(1.4rem,5.8vw,3rem)/.98 Georgia,serif}.card p{margin:6px auto 10px;max-width:34ch;color:var(--muted);font-size:clamp(.75rem,2.65vw,1rem)}#start,#action{background:var(--gold);border-color:#e3a060;color:#241608}#start:active,#action:active{background:#e5a464}.controls{display:grid;grid-template-columns:104px minmax(0,1fr) minmax(78px,108px);gap:8px;align-items:center;padding:6px 2px 3px}.controls>*{touch-action:none;user-select:none;-webkit-user-select:none}#joystick{position:relative;width:76px;height:76px;justify-self:center;display:grid;place-items:center;border:1px solid #897653;border-radius:50%;background:radial-gradient(circle,#493e27 1px,#1c2117 69%);box-shadow:inset 0 0 12px #080907;cursor:grab}#joystick::before{content:"";position:absolute;inset:13px;border:1px dashed #9d815188;border-radius:50%;pointer-events:none}#thumb{display:block;position:relative;width:34px;height:34px;border-radius:50%;border:1px solid #ccb182;background:#72573a;box-shadow:0 2px 6px #0008;pointer-events:none}#aim{min-height:54px;min-width:0;display:grid;place-items:center;text-align:center;padding:4px;font-size:.7rem;line-height:1.15;color:var(--muted);border:1px dashed var(--line);border-radius:8px;cursor:ew-resize}#action{min-height:54px;text-transform:uppercase;letter-spacing:.05em;padding:8px 6px;font-size:.72rem}.hint{margin:1px 0;text-align:center;color:var(--muted);font-size:.7rem}.hint-touch{display:none}@media(pointer:coarse){.hint-keys{display:none}.hint-touch{display:inline}}@media(max-width:420px){.controls{grid-template-columns:86px minmax(0,1fr) 83px;gap:6px}}@media(max-height:500px) and (orientation:landscape){canvas{max-height:53svh}.controls{padding:3px 2px}#joystick{width:63px;height:63px}.card{padding:7px}.card h2{font-size:1.2rem}.card p{margin:3px auto;font-size:.7rem}}
 #radar{position:absolute;top:7px;right:7px;width:clamp(74px,18vw,135px);height:auto;max-height:none;aspect-ratio:180/130;pointer-events:none;border:1px solid #806346;border-radius:6px;opacity:.92}
+.hud{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:3px}#run{color:var(--muted);justify-self:end;text-align:right;font-size:.72rem}#objective{grid-column:1/-1;line-height:1.26}#inventory{min-width:0}#stamina{color:var(--gold);font-variant-numeric:tabular-nums;justify-self:end;white-space:nowrap}.actions{display:grid;gap:4px;width:100%}#sprint{min-height:44px;padding:4px 5px;border-color:#85734c;color:var(--paper)}#sprint[aria-pressed="true"]{background:#5b4627;border-color:var(--gold);color:#fff1cd;box-shadow:inset 0 0 0 1px var(--gold)}
+@media (max-width:420px){.hud{font-size:.73rem}.actions button{min-height:44px}}
+#quest-picker{margin:6px 0 8px;padding:0;border:0;text-align:left}#quest-picker legend{margin:auto;padding:0 0 4px;color:var(--muted);font-size:.72rem}.quest-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.quest-option{position:relative;display:grid;cursor:pointer;touch-action:manipulation}.quest-option input{position:absolute;width:1px;height:1px;opacity:0}.quest-option span{display:grid;align-content:center;min-height:44px;padding:4px 5px;text-align:center;border:1px solid var(--line);border-radius:6px;background:#27271c;font-size:.73rem;font-weight:650;line-height:1.13}.quest-option input:checked+span{background:#5b4627;border-color:var(--gold);color:#fff1cd}.quest-option input:focus-visible+span{outline:2px solid var(--gold);outline-offset:1px}#overlay{align-items:safe center}
+@media (orientation:landscape) and (max-height:600px) and (any-pointer:coarse) {
+  main {
+    position:relative;width:100%;height:100svh;height:100dvh;
+    padding:max(5px,env(safe-area-inset-top)) max(7px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(7px,env(safe-area-inset-left));
+    display:grid;grid-template-columns:minmax(0,1fr) clamp(158px,25vw,222px);
+    grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:'view mast' 'view hud' 'view controls';gap:6px;
+  }
+  .view {grid-area:view;min-width:0;min-height:0}
+  #stage {width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:contain}
+  #radar {width:clamp(62px,13vw,108px);top:5px;right:5px}
+  .mast {grid-area:mast;margin:0;gap:4px}
+  .mast .kicker {display:none}
+  .brand {font-size:clamp(.95rem,2.4vw,1.3rem)}
+  #pause {padding:4px 6px;font-size:.7rem;white-space:nowrap}
+  .hud {grid-area:hud;margin:0;align-content:start;align-self:start;max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:5px 6px;font-size:.72rem}
+  #run {font-size:.64rem;line-height:1.13}
+  #objective {overflow-wrap:anywhere}
+  .controls {grid-area:controls;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:0;align-items:center}
+  #joystick {
+    width:clamp(61px,18svh,70px);height:clamp(61px,18svh,70px);
+    position:absolute;left:calc(max(7px,env(safe-area-inset-left)) + 9px);
+    bottom:calc(max(5px,env(safe-area-inset-bottom)) + 9px);z-index:2;
+  }
+  #aim {grid-column:1/-1;min-height:48px}
+  .actions {grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .actions button {min-width:0;min-height:44px;padding:4px 2px;font-size:.68rem;letter-spacing:0}
+  .hint {display:none}
+  #overlay {z-index:3;display:flex;align-items:normal;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px}
+  #overlay .card {flex:none;margin:auto;padding:7px}
+  #overlay button {touch-action:manipulation}
+  .card h2 {font-size:clamp(1.05rem,3.8vh,1.55rem)}
+  .card p {margin:4px auto;font-size:.74rem;line-height:1.24}
+  #quest-picker {margin:4px 0 5px}
+}
 </style>
 </head>
 <body>
 <main>
   <header class="mast"><div><span class="kicker">Ночная столовая</span><h1 class="brand">Последняя щепотка</h1></div><button id="pause" type="button" aria-label="Пауза">Ⅱ Пауза</button></header>
-  <div class="hud"><span id="phase">До полуночи</span><strong id="objective" role="status">Найди выход из столовой</strong><span id="inventory">Ключа нет</span></div>
+  <div class="hud">
+    <span id="phase">До полуночи</span><span id="run">Забег 1</span>
+    <strong id="objective" role="status">Осмотрись и найди путь к выходу</strong>
+    <span id="inventory">Ключ × · Вставка × · Ток ×</span><span id="stamina">Силы 100%</span>
+  </div>
   <div class="view">
     <canvas id="stage" width="864" height="624" tabindex="0" aria-label="Трёхмерная ночная столовая. WASD для движения, мышь или стрелки влево и вправо для обзора.">Ваш браузер не поддерживает Canvas.</canvas>
     <canvas id="radar" width="180" height="130" aria-label="Мини-карта столовой"></canvas>
     <div id="overlay">
-      <div class="card"><span class="kicker">Одна тарелка. Один выход.</span><h2 id="modal-title">Последняя щепотка</h2><p id="modal-text">Кабан спокойно ест болоньезе. Подсыпь приправу у стола, потом найди ключ и выберись.</p><button id="start" type="button">Войти в столовую</button></div>
+      <div class="card"><span class="kicker">Одна тарелка. Один выход.</span><h2 id="modal-title">Последняя щепотка</h2><p id="modal-text">Кабан ещё ест. Заверши квест, чтобы получить ключ и выбраться.</p>
+        <fieldset id="quest-picker"><legend>Выбери маршрут</legend><div class="quest-options">
+          <label class="quest-option"><input type="radio" name="quest" value="cook" checked><span>Приготовить болоньезе</span></label>
+          <label class="quest-option"><input type="radio" name="quest" value="repair"><span>Починить выход</span></label>
+        </div></fieldset><button id="start" type="button">Войти в столовую</button></div>
     </div>
   </div>
   <div class="controls" aria-label="Управление на сенсорном экране">
     <div id="joystick" aria-label="Движение: потяни пальцем в нужном направлении"><span id="thumb"></span></div>
     <div id="aim" aria-label="Обзор: веди пальцем влево или вправо">↔&nbsp; Потяни для обзора</div>
-    <button id="action" type="button" aria-label="Взаимодействовать">Действие</button>
+    <div class="actions">
+      <button id="action" type="button" aria-label="Взаимодействовать">Действие</button>
+      <button id="sprint" type="button" aria-label="Бег" aria-pressed="false">Бег</button>
+    </div>
   </div>
-  <p class="hint"><span class="hint-keys">WASD · мышь / ← → · Shift бег · E действие · Esc пауза</span><span class="hint-touch">Левый палец — шаг · свайп справа — обзор</span></p>
+  <p class="hint"><span class="hint-keys">WASD · мышь / ← → · Shift бег · E действие · Esc пауза</span><span class="hint-touch">Джойстик — шаг · свайп справа — обзор · «Бег» — вкл./выкл.</span></p>
 </main>
 <script>
 (() => {
@@ -34,6 +83,7 @@
   const thumb = document.getElementById('thumb');
   const stage = document.getElementById('stage');
   const aim = document.getElementById('aim');
+  const sprint = document.getElementById('sprint');
   let movement = null;
   let look = null;
   const event = (name, detail) => window.dispatchEvent(new CustomEvent(name, { detail }));
@@ -84,7 +134,24 @@
       surface.addEventListener(type, e => { if (look && look.id === e.pointerId) look = null; });
     }
   }
-  function reset() { if (movement !== null) stopMove(); look = null; }
+  function setSprint(active) {
+    if ((sprint.getAttribute('aria-pressed') === 'true') === active) return;
+    sprint.setAttribute('aria-pressed', String(active));
+    event('astra-sprint', { active });
+  }
+  // Toggle leaves both thumbs free for movement and looking.
+  sprint.addEventListener('click', () => {
+    if (document.getElementById('overlay').hidden) {
+      setSprint(sprint.getAttribute('aria-pressed') !== 'true');
+    }
+  });
+  sprint.addEventListener('pointercancel', () => setSprint(false));
+  window.addEventListener('astra-sprint-reset', () => setSprint(false));
+  function reset() {
+    if (movement !== null) stopMove();
+    look = null;
+    setSprint(false);
+  }
   window.addEventListener('blur', reset);
   document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
 })();
@@ -161,6 +228,41 @@ function createRenderer(canvas, map) {
   });
   const brass=mesh(()=>{box(.06,0,0,.24,.031,.047,0xffd05a);box(.158,-.03,.026,.046,.069,.073,0xffdc68);
     for(let i=0;i<10;i++){const k=i*Math.PI/5;box(-.12+.084*Math.cos(k),.084*Math.sin(k),0,.052,.04,.05,0xffd66a);} });
+  const fuseMesh=mesh(()=>{
+    box(0,.026,0,.26,.12,.13,0x65e9ff);
+    for(const x of [-.143,.143])box(x,.026,0,.065,.139,.154,0xd7e9ef);
+    box(0,.091,0,.112,.014,.078,0x193b62);
+    box(0,.103,0,.069,.012,.030,0xbbf7ff);
+  });
+  function makePowerPanel(live){return mesh(()=>{
+    box(0,1.00,0,.15,.46,.48,0x5a5363);
+    box(.082,1.00,0,.035,.40,.41,0x242532);
+    for(const z of [-.178,.178])box(.103,.991,z,.024,.35,.024,0xb98551);
+    box(.112,.875,0,.046,.082,.23,0x141622);
+    if(live)box(.141,.875,0,.016,.045,.147,0x66dbed);
+    box(.118,1.115,-.086,.041,.070,.075,live?0x65ff9a:0xff974d);
+    box(.145,1.023,.102,.056,.098,.045,live?0xbbb2a6:0xdb895d);
+    for(let i=0;i<5;i++)box(.113,1.174,-.14+i*.07,.029,.026,.031,i%2?0x252436:0xe9b349);
+  });}
+  const powerOffPanel=makePowerPanel(false),powerOnPanel=makePowerPanel(true);
+  const dryPastaMesh=mesh(()=>{
+    box(0,.01,0,.245,.30,.13,0xecc563);
+    box(0,.046,.069,.203,.124,.014,0x423753);
+    for(const x of [-.068,-.034,0,.034,.068])box(x,.050,.079,.014,.077,.009,0xffdb77);
+  });
+  const sauceMesh=mesh(()=>{
+    ball(0,0,0,.198,.238,.198,0xbe353c);box(0,.009,0,.205,.083,.176,0xd98b5f);
+    box(0,.134,0,.163,.043,.163,0xe6c5a5);
+  });
+  function makeStoveMesh(hot){return mesh(()=>{
+    box(0,.321,0,.49,.642,.45,0x786577);box(0,.644,0,.52,.064,.48,0xb7a3a2);
+    for(const x of [-.127,.127]) for(const z of [-.105,.105])ball(x,.677,z,.131,.024,.131,hot?0xffa758:0x372b3b);
+    for(const z of [-.126,0,.126])box(.259,.555,z,.029,.045,.054,hot?0xff9868:0x464352);
+    box(.254,.326,0,.038,.292,.321,0x413744);box(.279,.455,0,.044,.029,.212,0xc0ad9d);
+  });}
+  const stoveCold=makeStoveMesh(false),stoveHot=makeStoveMesh(true);
+  function makeServeMesh(active){return mesh(()=>{box(0,.333,0,.35,.052,.32,0x806052);box(0,.155,0,.14,.31,.14,0x594450);ball(0,.371,0,.28,.036,.25,active?0x9cffba:0xa99cac);box(0,.332,.168,.23,.036,.017,active?0x7affad:0x797283);});}
+  const serveIdle=makeServeMesh(false),serveReady=makeServeMesh(true);
   function makeDoor(openable){return mesh(()=>{const tint=openable?0x54dabb:0x923c42;
     box(0,.75,0,.10,1.50,.80,0x583743);box(.064,.75,0,.045,1.24,.63,0x67494c);
     for(const z of [-.39,.39])box(0,.775,z,.16,1.55,.059,tint);
@@ -170,22 +272,35 @@ function createRenderer(canvas, map) {
   const closed=makeDoor(false),ready=makeDoor(true);
   const spark=mesh(()=>box(0,0,0,.027,.027,.027,0xff8750));
   function paint(m,x=0,y=0,z=0,yaw=0){gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);for(let i=0;i<a.length;i++){gl.enableVertexAttribArray(a[i]);gl.vertexAttribPointer(a[i],3,gl.FLOAT,false,36,i*12);}gl.uniform3f(u.offset,x,y,z);gl.uniform2f(u.turn,Math.cos(yaw),Math.sin(yaw));gl.drawArrays(gl.TRIANGLES,0,m.count);}
-  return {draw({player,boar,table,key,exit,phase,gotKey,time=0,pepper=0,seasoned=false}){
+  return {draw({player,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,gotKey,gotFuse=false,powerOn=false,gotPasta=false,gotSauce=false,cooked=false,served=false,showKey=false,exitReady=false,distracted=false,rush=false,time=0,pepper=0,seasoned=false}){
     const dpr=Math.min(1.5,globalThis.devicePixelRatio||1),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     const yaw=player.yaw||0,pitch=player.pitch||0,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
     gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform3f(u.eye,player.x,.99,player.y);gl.uniform3f(u.front,cy*cp,sp,sy*cp);
     gl.uniform3f(u.side,-sy,0,cy);gl.uniform3f(u.up,-cy*sp,cp,-sy*sp);
-    gl.uniform1f(u.aspect,w/h);gl.uniform1f(u.threat,phase==='chase'||phase==='lost'?1:0);
+    gl.uniform1f(u.aspect,w/h);gl.uniform1f(u.threat,phase==='chase'||phase==='lost'?(rush?1.55:1):0);
     paint(room);paint(tableMesh,table.x,0,table.y);
     const chase=seasoned||phase==='chase'||phase==='lost'||gotKey;
-    const facing=chase ? (boar.yaw??Math.atan2(player.y-boar.y,player.x-boar.x)) : Math.atan2(table.y-boar.y,table.x-boar.x);
-    paint(chef,boar.x,Math.sin(time*(chase?13:5))*(chase?.024:.009),boar.y,facing+Math.sin(time*5)*(chase?.05:.11));
+    const charging=chase&&!distracted;
+    const facing=distracted&&serve?Math.atan2(serve.y-boar.y,serve.x-boar.x):chase ? (boar.yaw??Math.atan2(player.y-boar.y,player.x-boar.x)) : Math.atan2(table.y-boar.y,table.x-boar.x);
+    paint(chef,boar.x,Math.sin(time*(charging?13:5))*(charging?.024:.009),boar.y,facing+Math.sin(time*5)*(charging?.05:.11));
     const ix=Math.floor(exit.x),iz=Math.floor(exit.y),wall=(x,z)=>map[z]?.[x]==='#';
     const doorTurn=wall(ix,iz-1)||wall(ix,iz+1)?0:wall(ix-1,iz)||wall(ix+1,iz)?Math.PI/2:0;
-    paint(gotKey?ready:closed,exit.x,0,exit.y,doorTurn);
-    if(chase&&!gotKey) paint(brass,key.x,.36+Math.sin(time*3)*.055,key.y,time*1.7);
+    paint(exitReady?ready:closed,exit.x,0,exit.y,doorTurn);
+    if(seasoned&&quest==='repair'&&power){
+      const x=Math.floor(power.x),z=Math.floor(power.y);
+      const mount=[[0,-1],[1,0],[0,1],[-1,0]].find(([dx,dz])=>wall(x+dx,z+dz));
+      const [dx,dz]=mount||[0,0];
+      paint(powerOn?powerOnPanel:powerOffPanel,power.x+dx*.38,0,power.y+dz*.38,
+        mount?Math.atan2(-dz,-dx):Math.atan2(player.y-power.y,player.x-power.x));
+    }
+    if(seasoned&&quest==='repair'&&fuse&&!gotFuse)paint(fuseMesh,fuse.x,.42+Math.sin(time*2.7+.4)*.06,fuse.y,-time*1.35);
+    if(seasoned&&quest==='cook'&&pasta&&!gotPasta)paint(dryPastaMesh,pasta.x,.45+Math.sin(time*2.7)*.043,pasta.y,time*.85);
+    if(seasoned&&quest==='cook'&&sauce&&!gotSauce)paint(sauceMesh,sauce.x,.43+Math.sin(time*2.6+.7)*.043,sauce.y,-time*.75);
+    if(seasoned&&quest==='cook'&&stove)paint(cooked?stoveHot:stoveCold,stove.x,0,stove.y);
+    if(seasoned&&quest==='cook'&&serve&&!served)paint(cooked?serveReady:serveIdle,serve.x,0,serve.y);
+    if(seasoned&&showKey&&!gotKey&&key)paint(brass,key.x,.36+Math.sin(time*3)*.055,key.y,time*1.7);
     if(pepper>0)for(let i=0;i<9;i++){const s=i*2.4+time*3;paint(spark,table.x+Math.cos(s)*(.08+.45*(1-pepper)),.74+(1-pepper)*.42+i*.012,table.y+Math.sin(s)*(.08+.45*(1-pepper)),s);}
   }};
 }
@@ -203,7 +318,15 @@ const map=[
 ];
 const W=map[0].length,H=map.length;
 const cell=c=>{const y=map.findIndex(row=>row.includes(c));return{x:map[y].indexOf(c)+.5,y:y+.5};};
-const table=cell('T'), entry=cell('S'), key=cell('K'), exit=cell('E');
+const tile=(x,y)=>({x:x+.5,y:y+.5});
+const table=cell('T'), entry=cell('S'), exit=cell('E');
+const stove=tile(9,5), serve=tile(13,5), power=tile(13,5);
+const layouts=[
+ {name:'Горячий цех',key:tile(16,6),fuse:tile(8,5),pasta:tile(5,3),sauce:tile(7,5)},
+ {name:'Кладовая',key:tile(16,3),fuse:tile(5,4),pasta:tile(6,3),sauce:tile(6,5)},
+ {name:'Служебный ход',key:tile(15,9),fuse:tile(11,5),pasta:tile(5,4),sauce:tile(8,5)}
+];
+let run=0,layout=layouts[0],quest='cook',key=layout.key,fuse=layout.fuse,pasta=layout.pasta,sauce=layout.sauce;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const blocked=(x,y)=>{const c=map[Math.floor(y)]?.[Math.floor(x)];return c===undefined||c==='#'||c==='T';};
 const clear=(x,y,r)=>!blocked(x-r,y-r)&&!blocked(x+r,y-r)&&!blocked(x-r,y+r)&&!blocked(x+r,y+r);
@@ -223,40 +346,78 @@ function nextTile(a,b){
 const radar=$('radar'),rctx=radar?.getContext('2d');
 const makePlayer=()=>({...entry,yaw:-Math.PI*.75,pitch:-.03});
 const makeBoar=()=>({x:table.x-.20,y:table.y-.97,yaw:Math.PI*.5});
-let player=makePlayer(),boar=makeBoar(),phase='menu',resume='calm',seasoned=false,gotKey=false;
+let player=makePlayer(),boar=makeBoar(),phase='menu',resume='calm',seasoned=false,gotKey=false,gotFuse=false,powerOn=false;
+let gotPasta=false,gotSauce=false,cooked=false,served=false,distracted=false,stunUntil=0,rush=false;
+let stamina=1,sprinting=false,touchSprint=false;
+const unlocked=()=>quest==='cook'?served:powerOn;
 let time=0,hunt=0,next=null,routing=0,pepper=0,flash='',flashUntil=0,stamp=null;
 let joy={x:0,y:0};const held=new Set();let dragging=null;
 let renderer=null;try{renderer=typeof createRenderer==='function'?createRenderer(canvas,map):null;}catch(e){console.warn('WebGL:',e);}
 if(!renderer)renderer=makeRaycast(canvas);
 const copyText=(id,text)=>{const e=$(id);if(e&&e.textContent!==text)e.textContent=text;};
 function show(title,text,button){copyText('modal-title',title);copyText('modal-text',text);copyText('start',button);$('overlay').hidden=false;}
-function controlsOff(){held.clear();joy={x:0,y:0};dragging=null;}
+function stopTouchSprint(){touchSprint=false;window.dispatchEvent(new Event('astra-sprint-reset'));}
+function controlsOff(){held.clear();joy={x:0,y:0};dragging=null;sprinting=false;stopTouchSprint();}
+function questPicker(show){const e=$('quest-picker');if(e)e.hidden=!show;}
 function notice(text){flash=text;flashUntil=time+2.25;hud();}
 function hud(){
- const state={menu:'Тишина',calm:'Ужин',chase:'Погоня',paused:'Пауза',won:'Свобода',lost:'Пойман'}[phase];
+ const states={menu:'Тишина',calm:'Ужин',chase:'Погоня',paused:'Пауза',won:'Свобода',lost:'Пойман'};
+ const phaseTitle=phase==='chase'&&rush?'Кабан ускорился':states[phase];
+ const act='E или «Действие»: ';
  const nearTable=gap(player,table)<1.56, nearExit=gap(player,exit)<.96;
  let goal='Подойди к столу с пастой.';
- if(phase==='menu')goal='Кабан ужинает и не замечает тебя.';
- if(phase==='calm'&&nearTable)goal='Нажми E или «Действие», чтобы подсыпать приправу.';
- if(phase==='chase')goal=gotKey?(nearExit?'Нажми E или «Действие», чтобы открыть выход.':'С ключом к выходу в правом нижнем углу карты.'):'Найди жёлтый ключ в дальней комнате.';
+ if(phase==='menu')goal='Выбери задание. Погоня начнётся только после приправы.';
+ if(phase==='calm'&&nearTable)goal=act+'подсыпать приправу.';
+ if(phase==='chase'){
+  if(gotKey)goal=nearExit?act+'открыть выход.':'К зелёному выходу на мини-карте.';
+  else if(unlocked())goal='Ключ доступен. Ищи жёлтую отметку.';
+  else if(quest==='repair')goal=!gotFuse?'Найди голубой предохранитель.':gap(player,power)<.94?act+'вставить предохранитель.':'К синему щитку на мини-карте.';
+  else if(cooked)goal=gap(player,serve)<.94?act+'подать блюдо.':'Неси блюдо к подаче (розовый квадрат).';
+  else if(gotPasta&&gotSauce)goal=gap(player,stove)<.94?act+'приготовить болоньезе.':'К плите (оранжевый квадрат).';
+  else goal='Собери пасту и соус: белая и красная отметки.';
+ }
  if(phase==='won')goal='Дверь закрылась за тобой.';
  if(phase==='lost')goal='Кабан тебя догнал.';
  if(phase==='paused')goal='Время остановлено.';
  if(flashUntil>time&&(phase==='calm'||phase==='chase'))goal=flash;
- copyText('phase',state);copyText('objective',goal);copyText('inventory',gotKey?'Ключ: есть':'Ключ: нет');
+ copyText('phase',phaseTitle);copyText('objective',goal);
+ copyText('inventory',quest==='repair'?'Пред. '+(gotFuse?'✓':'×')+' · Ток '+(powerOn?'✓':'×')+' · Ключ '+(gotKey?'✓':'×'):'Паста '+(gotPasta?'✓':'×')+' · Соус '+(gotSauce?'✓':'×')+' · Ключ '+(gotKey?'✓':'×'));
+ copyText('run',run?'#'+run+' · '+layout.name:'3 раскладки');
+ copyText('stamina','Рывок '+Math.floor(stamina*10)*10+'%');
 }
-function begin(){player=makePlayer();boar=makeBoar();seasoned=gotKey=false;hunt=pepper=routing=0;next=null;flashUntil=0;controlsOff();phase='calm';stamp=null;$('overlay').hidden=true;hud();}
+function begin(){
+ layout=layouts[run++%layouts.length];({key,fuse,pasta,sauce}=layout);
+ quest=document.querySelector('[name="quest"]:checked')?.value==='repair'?'repair':'cook';
+ player=makePlayer();boar=makeBoar();seasoned=gotKey=gotFuse=powerOn=gotPasta=gotSauce=cooked=served=rush=distracted=false;
+ hunt=stunUntil=pepper=routing=0;stamina=1;next=null;flashUntil=0;controlsOff();questPicker(false);
+ phase='calm';stamp=null;$('overlay').hidden=true;hud();
+}
 function pause(){
- if(phase==='calm'||phase==='chase'){resume=phase;phase='paused';controlsOff();try{if(document.pointerLockElement===canvas)document.exitPointerLock();}catch{}show('Пауза','Кабан подождёт.','Продолжить');}
+ if(phase==='calm'||phase==='chase'){resume=phase;phase='paused';controlsOff();questPicker(false);try{if(document.pointerLockElement===canvas)document.exitPointerLock();}catch{}show('Пауза','Кабан подождёт.','Продолжить');}
  else if(phase==='paused'){phase=resume;controlsOff();stamp=null;$('overlay').hidden=true;}
  hud();
 }
-function end(won){phase=won?'won':'lost';controlsOff();try{if(document.pointerLockElement===canvas)document.exitPointerLock();}catch{}show(won?'Ты выбрался!':'Кабан догнал',won?'За дверью снова тихо.':'Держись коридоров, забери ключ и не стой на месте.','Играть снова');hud();}
+function end(won){phase=won?'won':'lost';controlsOff();questPicker(true);try{if(document.pointerLockElement===canvas)document.exitPointerLock();}catch{}show(won?'Ты выбрался!':'Кабан догнал',won?'За дверью снова тихо.':'Используй мини-карту и береги рывок для длинного коридора.','Играть снова');hud();}
 function action(){
  if(phase==='calm'){
   if(gap(player,table)>=1.56){notice('Приправа на столе. Подойди ближе.');return;}
   seasoned=true;phase='chase';pepper=1;hunt=0;routing=0;notice('Он перестал жевать. Беги!');
- }else if(phase==='chase'&&gap(player,exit)<.96){if(gotKey)end(true);else notice('Заперто. Ищи ключ.');}
+  return;
+ }
+ if(phase!=='chase')return;
+ if(quest==='repair'&&!powerOn&&gap(player,power)<.94){
+  if(gotFuse){powerOn=true;notice('Питание включено. Ключ доступен.');}
+  else notice('В щитке нет предохранителя.');
+ }else if(quest==='cook'&&!cooked&&gap(player,stove)<.94){
+  if(gotPasta&&gotSauce){cooked=true;notice('Болоньезе готово. Неси к подаче!');}
+  else notice('Для блюда нужны паста и соус.');
+ }else if(quest==='cook'&&!served&&gap(player,serve)<.94){
+  if(cooked){served=true;stunUntil=hunt+2.55;distracted=true;rush=false;routing=0;notice('Кабан отвлёкся. Забирай ключ!');}
+  else notice('Сначала приготовь блюдо на плите.');
+ }else if(gap(player,exit)<.96){
+  if(unlocked()&&gotKey)end(true);
+  else notice(unlocked()?'Заперто. Ищи жёлтый ключ.':'Сначала закончи задание.');
+ }
 }
 function look(dx,dy=0){if(phase!=='calm'&&phase!=='chase')return;player.yaw+=clamp(dx,-95,95)*.006;player.pitch=clamp(player.pitch-clamp(dy,-90,90)*.004,-.31,.31);}
 function step(dt){
@@ -267,16 +428,28 @@ function step(dt){
  player.pitch=clamp(player.pitch+((+yes('PageUp'))-(+yes('PageDown')))*dt,-.31,.31);
  const f=(+yes('KeyW','ArrowUp'))-(+yes('KeyS','ArrowDown'))-joy.y;
  const s=(+yes('KeyD'))-(+yes('KeyA'))+joy.x;
- const norm=Math.max(1,Math.hypot(f,s)),speed=yes('ShiftLeft','ShiftRight')?4.05:3.26;
+ const moving=Math.hypot(f,s);
+ const wantsSprint=moving>.12&&(touchSprint||yes('ShiftLeft','ShiftRight'));
+ sprinting=wantsSprint&&stamina>(sprinting?0:.18);
+ stamina=clamp(stamina+dt*(sprinting?-.31:.23),0,1);
+ if(stamina===0&&touchSprint)stopTouchSprint();
+ const norm=Math.max(1,moving),speed=sprinting?4.35:3.30;
  const vx=(Math.cos(player.yaw)*f-Math.sin(player.yaw)*s)*speed*dt/norm;
  const vy=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt/norm;
  walk(player,vx,vy,.20);
  if(phase==='chase'){
   hunt+=dt;
-  if(!gotKey&&gap(player,key)<.49){gotKey=true;notice('Ключ у тебя. К выходу!');}
-  if(hunt>1.45){
+  if(unlocked()&&!gotKey&&gap(player,key)<.55){gotKey=true;notice('Ключ у тебя. К выходу!');}
+  if(quest==='repair'&&!gotFuse&&gap(player,fuse)<.55){gotFuse=true;notice('Предохранитель взят. К щитку!');}
+  if(quest==='cook'){
+   if(!gotPasta&&gap(player,pasta)<.55){gotPasta=true;notice('Паста взята.');}
+   if(!gotSauce&&gap(player,sauce)<.55){gotSauce=true;notice('Соус взят.');}
+  }
+  distracted=hunt<stunUntil;
+  rush=!distracted&&hunt>7&&((hunt-7+(run-1)%layouts.length*.6)%8.4)<1.02;
+  if(hunt>1.45&&!distracted){
    routing-=dt;if(routing<=0){next=nextTile(boar,player);routing=.105;}
-   if(next){const a=Math.atan2(next.y-boar.y,next.x-boar.x),d=gap(boar,next),st=Math.min(d,dt*2.52);if(d>.002){boar.yaw=a;walk(boar,Math.cos(a)*st,Math.sin(a)*st,.20);}if(d<.08)routing=0;}
+   if(next){const a=Math.atan2(next.y-boar.y,next.x-boar.x),d=gap(boar,next),st=Math.min(d,dt*(rush?3.46:2.48));if(d>.002){boar.yaw=a;walk(boar,Math.cos(a)*st,Math.sin(a)*st,.20);}if(d<.08)routing=0;}
    if(gap(player,boar)<.49){end(false);return;}
   }
  }
@@ -286,7 +459,14 @@ function drawRadar(){
  if(!rctx)return;const sx=radar.width/W,sy=radar.height/H;rctx.fillStyle='#140c0a';rctx.fillRect(0,0,radar.width,radar.height);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){rctx.fillStyle=map[y][x]==='#'?'#422624':'#1f181a';rctx.fillRect(x*sx,y*sy,Math.ceil(sx),Math.ceil(sy));}
  const dot=(p,c)=>{rctx.fillStyle=c;rctx.beginPath();rctx.arc(p.x*sx,p.y*sy,Math.min(sx,sy)*.32,0,Math.PI*2);rctx.fill();};
- dot(table,'#ffd181');if(seasoned&&!gotKey)dot(key,'#ffe05f');dot(exit,gotKey?'#95f585':'#447955');dot(boar,seasoned?'#dc5c42':'#a66f4c');
+ const square=(p,c)=>{rctx.fillStyle=c;rctx.fillRect((p.x-.27)*sx,(p.y-.27)*sy,sx*.54,sy*.54);};
+ dot(table,'#ffd181');
+ if(seasoned){
+  if(unlocked()&&!gotKey)dot(key,'#ffe05f');
+  if(quest==='repair'){if(!gotFuse)dot(fuse,'#6be3ff');if(!powerOn)square(power,'#5fa8ff');}
+  else if(!served){if(!gotPasta)dot(pasta,'#fff2bd');if(!gotSauce)dot(sauce,'#f76751');if(gotPasta&&gotSauce&&!cooked)square(stove,'#ffb35a');if(cooked)square(serve,'#ff94bc');}
+ }
+ dot(exit,gotKey&&unlocked()?'#95f585':'#447955');dot(boar,seasoned?(rush?'#ff8b67':'#dc5c42'):'#a66f4c');
  rctx.save();rctx.translate(player.x*sx,player.y*sy);rctx.rotate(player.yaw);rctx.beginPath();rctx.moveTo(sx*.58,0);rctx.lineTo(-sx*.37,sy*.28);rctx.lineTo(-sx*.37,-sy*.28);rctx.closePath();rctx.fillStyle='#fff9de';rctx.fill();rctx.restore();
 }
 const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','ShiftLeft','ShiftRight']);
@@ -295,6 +475,7 @@ addEventListener('keyup',e=>held.delete(e.code));
 addEventListener('blur',()=>{controlsOff();if(phase==='calm'||phase==='chase')pause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(phase==='calm'||phase==='chase'))pause();});
 addEventListener('astra-move',e=>{if(phase==='calm'||phase==='chase'){const {x=0,y=0}=e.detail||{};joy={x:clamp(x,-1,1),y:clamp(y,-1,1)};}});
+addEventListener('astra-sprint',e=>{touchSprint=!!e.detail?.active&&(phase==='calm'||phase==='chase')&&stamina>.18;});
 addEventListener('astra-look',e=>{const {dx=0,dy=0}=e.detail||{};look(dx,dy);});
 canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||(phase!=='calm'&&phase!=='chase'))return;dragging=e.pointerId;canvas.setPointerCapture?.(e.pointerId);try{const request=canvas.requestPointerLock?.();request?.catch?.(()=>{});}catch{}});
 canvas.addEventListener('pointermove',e=>{if(document.pointerLockElement!==canvas&&dragging===e.pointerId)look(e.movementX||0,e.movementY||0);});
@@ -302,11 +483,11 @@ for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addE
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas)look(e.movementX,e.movementY);});
 $('start').addEventListener('click',()=>{if(!renderer)return;if(phase==='paused')pause();else begin();});
 $('pause').addEventListener('click',pause);$('action').addEventListener('click',action);
-function loop(now){const dt=stamp===null?0:Math.min(.035,(now-stamp)/1000);stamp=now;step(dt);renderer.draw({player,boar,table,key,exit,phase,seasoned,gotKey,time:time+(phase==='menu'?now/1000:0),pepper});drawRadar();requestAnimationFrame(loop);}
+function loop(now){const dt=stamp===null?0:Math.min(.035,(now-stamp)/1000);stamp=now;step(dt);renderer.draw({player,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,seasoned,gotKey,gotFuse,powerOn,gotPasta,gotSauce,cooked,served,showKey:unlocked(),exitReady:unlocked()&&gotKey,distracted,run,rush,time:time+(phase==='menu'?now/1000:0),pepper});drawRadar();requestAnimationFrame(loop);}
 function makeRaycast(target){
  let g;try{g=target.getContext('2d');}catch{return null;}if(!g)return null;
  const dw=target.width,dh=target.height,columns=160,depth=new Float32Array(columns);
- function draw({player:p,boar:b,seasoned,gotKey,time,pepper}){
+ function draw({player:p,boar:b,seasoned,quest,gotKey,gotFuse,powerOn,gotPasta,gotSauce,cooked,served,showKey,exitReady,time,pepper}){
   const cx=dw/2,cy=dh*(.5+p.pitch*.64), focal=dw/.99;
   const sky=g.createLinearGradient(0,0,0,dh);sky.addColorStop(0,'#1b111e');sky.addColorStop(.53,'#392218');sky.addColorStop(1,'#140f0f');g.fillStyle=sky;g.fillRect(0,0,dw,dh);
   for(let i=0;i<columns;i++){
@@ -327,15 +508,18 @@ function makeRaycast(target){
     ell(-.5,.09,.078,.15,'#f3d9aa');ell(.5,.09,.078,.15,'#f3d9aa');
    }else if(type==='table'){g.fillStyle='#824b2e';g.fillRect(-.65,.11,1.30,.42);ell(0,.12,.65,.25,'#94563c');ell(0,.08,.33,.13,'#ffe1a0');ell(0,.05,.23,.09,'#db873a');ell(0,.045,.12,.045,'#b64430');}
    else if(type==='key'){g.fillStyle='#ffdc48';g.fillRect(-.09,-.59,.18,.52);ell(0,-.63,.19,.16,'#ffe581');}
-   else{g.fillStyle=gotKey?'#3f815c':'#304c42';g.fillRect(-.41,-1.62,.82,1.66);g.fillStyle='#e7c179';g.fillRect(.20,-.73,.08,.09);}
+   else if(type!=='exit'){
+    const tones={fuse:'#72ddff',power:powerOn?'#95f585':'#5fa8ff',pasta:'#fff2bd',sauce:'#f76751',stove:'#ffb35a',serve:'#ff94bc'};
+    g.fillStyle=tones[type];g.fillRect(-.16,-.52,.32,.34);g.fillStyle='#221815';g.fillRect(-.09,-.46,.18,.08);
+   }else{g.fillStyle=exitReady?'#3f815c':'#304c42';g.fillRect(-.41,-1.62,.82,1.66);g.fillStyle='#e7c179';g.fillRect(.20,-.73,.08,.09);}
    g.restore();
   };
-  const props=[[table,'table'],[exit,'exit'],[b,'boar']];if(seasoned&&!gotKey)props.push([key,'key']);props.sort((a,b)=>gap(b[0],p)-gap(a[0],p));for(const [o,type] of props)sprite(o,type);
+  const props=[[table,'table'],[exit,'exit'],[b,'boar']];if(seasoned){if(showKey&&!gotKey)props.push([key,'key']);if(quest==='repair'){if(!gotFuse)props.push([fuse,'fuse']);props.push([power,'power']);}else if(!served){if(!gotPasta)props.push([pasta,'pasta']);if(!gotSauce)props.push([sauce,'sauce']);if(gotPasta&&gotSauce&&!cooked)props.push([stove,'stove']);if(cooked)props.push([serve,'serve']);}}props.sort((a,b)=>gap(b[0],p)-gap(a[0],p));for(const [o,type] of props)sprite(o,type);
   if(pepper>0){g.fillStyle='rgba(170,72,37,'+(pepper*.10)+')';g.fillRect(0,0,dw,dh);}
  }
  return {draw};
 }
-if(renderer){hud();requestAnimationFrame(loop);}else{hud();show('Нет 3D-режима','Открой этот файл в браузере с Canvas или WebGL.','Недоступно');$('start').disabled=true;}
+if(renderer){hud();requestAnimationFrame(loop);}else{questPicker(false);hud();show('Нет 3D-режима','Открой этот файл в браузере с Canvas или WebGL.','Недоступно');$('start').disabled=true;}
 })();
 
 </script>
