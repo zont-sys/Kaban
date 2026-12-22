@@ -65,7 +65,15 @@ main:has(#boar-scare:not([hidden])) :is(.controls,#pause){visibility:hidden}
 @media (prefers-reduced-motion:reduce){#scare-art{animation:none}}
 #boar-scare.scare-3d{background:radial-gradient(ellipse at 50% 43%,transparent 35%,#0a05043d 72%,#060304a8 100%)}
 #boar-scare.scare-3d #scare-art{display:none}
+#scare-trace{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+#boar-scare:not([hidden]) #scare-trace{animation:impact-trace .12s ease-out .48s both}
+@keyframes impact-trace{from{opacity:0}to{opacity:.82}}
+@media(prefers-reduced-motion:reduce){#boar-scare:not([hidden]) #scare-trace{animation:none;opacity:0}}
 main:has(#boar-scare:not([hidden])) :is(.hud,#radar){visibility:hidden}
+#graphics-status{position:absolute;inset:0;z-index:4;display:grid;place-items:safe center;padding:8px;overflow:auto;text-align:center;background:#100e0df5}
+#graphics-status .card{margin:auto}
+#boar-scare:not([hidden])~#graphics-status{visibility:hidden}
+.raycast-layer{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain}
 </style>
 </head>
 <body>
@@ -78,13 +86,23 @@ main:has(#boar-scare:not([hidden])) :is(.hud,#radar){visibility:hidden}
   </div>
   <div class="view">
     <canvas id="stage" width="864" height="624" tabindex="0" aria-label="Трёхмерная ночная столовая. WASD для движения, мышь или стрелки влево и вправо для обзора.">Ваш браузер не поддерживает Canvas.</canvas>
-    <canvas id="radar" width="180" height="130" aria-label="Мини-карта столовой"></canvas>
+    <canvas id="radar" width="180" height="130" aria-label="Карта текущего этажа. Голубая стрелка отмечает лестницу."></canvas>
     <div id="cinema" aria-label="Вступительная катсцена" hidden>
       <span class="kicker" id="cinema-label">Ночная столовая</span>
       <button id="cutscene-skip" type="button">Пропустить</button>
       <p id="cinema-subtitle" role="status" aria-live="polite"></p>
     </div>
     <div id="boar-scare" role="dialog" aria-modal="true" aria-labelledby="scare-title" hidden>
+      <svg id="scare-trace" viewBox="0 0 360 238" preserveAspectRatio="none" aria-hidden="true" focusable="false" style="z-index:1">
+        <g fill="#611d22">
+          <path d="M0 128l13 6 8 8-8-2 17 12-15-5 5 7-14-6-6 7Zm0 35 6 3 2 9-5-3-3 10Z"/>
+          <path d="M360 16l-13 12-11 4 5 2-17 8 12-2-2 4 12-7 5-1 9-5Zm0 17-11 8 4 1-7 5 14-7Z"/>
+          <ellipse cx="22" cy="155" rx="4" ry="1.25" transform="rotate(32 22 155)"/>
+          <ellipse cx="33" cy="160" rx="1.6" ry=".8"/><circle cx="14" cy="165" r="1.3"/>
+          <ellipse cx="321" cy="45" rx="3.3" ry="1" transform="rotate(-27 321 45)"/>
+          <circle cx="316" cy="49" r="1.2"/><circle cx="334" cy="48" r=".9"/>
+        </g>
+      </svg>
       <svg id="scare-art" viewBox="0 0 360 238" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <radialGradient id="scare-fur"><stop stop-color="#764234"/><stop offset=".8" stop-color="#302019"/><stop offset="1" stop-color="#151111"/></radialGradient>
@@ -105,6 +123,7 @@ main:has(#boar-scare:not([hidden])) :is(.hud,#radar){visibility:hidden}
       </svg>
       <button id="scare-skip" type="button">Пропустить</button><p id="scare-title">Кабан догнал</p>
     </div>
+    <div id="graphics-status" role="alert" hidden><div class="card"><h2>Графика недоступна</h2><p>Игра ждёт восстановления изображения. Если оно не вернулось, перезагрузи игру. Текущий забег при перезагрузке начнётся заново.</p><button id="graphics-reload" type="button">Перезагрузить игру</button></div></div>
     <div id="overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-text">
       <div class="card"><span id="story-label" class="kicker">Перед закрытием</span><h2 id="modal-title">Последняя щепотка</h2><p id="modal-text" aria-live="polite">В 00:07 кухонный принтер выплюнул чек на болоньезе.</p>
         <fieldset id="quest-picker" hidden><legend>Выбери маршрут</legend><div class="quest-options">
@@ -117,7 +136,7 @@ main:has(#boar-scare:not([hidden])) :is(.hud,#radar){visibility:hidden}
     <div id="joystick" aria-label="Движение: потяни пальцем в нужном направлении"><span id="thumb"></span></div>
     <div id="aim" aria-label="Обзор: веди пальцем влево или вправо">↔&nbsp; Потяни для обзора</div>
     <div class="actions">
-      <button id="action" type="button" aria-label="Взаимодействовать">Действие</button>
+      <button id="action" type="button">Действие</button>
       <button id="sprint" type="button" aria-label="Бег" aria-pressed="false">Бег</button>
     </div>
   </div>
@@ -207,14 +226,29 @@ function createRenderer(canvas, map) {
   const gl=canvas.getContext('webgl',{alpha:false, antialias:true, powerPreference:'low-power'});
   if(!gl) return null;
   const vs=`attribute vec3 p,n,c;
-    uniform vec3 eye,side,up,offset; uniform mediump vec3 front; uniform vec2 turn; uniform float aspect;
+    uniform vec3 eye,side,up,offset; uniform mediump vec3 front; uniform vec2 turn,jawTurn; uniform float aspect;
     varying vec3 color,normal,delta;
     vec3 rotate(vec3 a){return vec3(a.x*turn.x-a.z*turn.y,a.y,a.x*turn.y+a.z*turn.x);}
-    void main(){delta=rotate(p)+offset-eye; normal=rotate(n); color=c;
+    void main(){vec3 pt=p, no=n;
+      // Zero is neutral (also on first use). Only the jaw draw rotates around its local Z axis.
+      if(jawTurn.y!=0.){
+        pt.xy=p.xy*(1.+jawTurn.x)+vec2(p.y,-p.x)*jawTurn.y;
+        no.xy=n.xy*(1.+jawTurn.x)+vec2(n.y,-n.x)*jawTurn.y;
+      }
+      delta=rotate(pt)+offset-eye; normal=rotate(no); color=c;
       float d=dot(delta,front); gl_Position=vec4(1.48*dot(delta,side)/aspect,1.48*dot(delta,up),1.004*d-0.0902,d); }`;
   const fs=`precision mediump float;
     varying vec3 color,normal,delta; uniform vec3 front; uniform float threat;
     void main(){float d=length(delta); vec3 ray=delta/max(d,.01); vec3 no=normalize(normal);
+      // Capture uses a steady strip light across one cheek, not the player's flashlight.
+      if(threat<0.){
+        float key=max(0.,dot(no,normalize(vec3(-.48,.46,-.80))));
+        float rim=max(0.,dot(no,normalize(vec3(.48,.16,.86))));
+        float facing=max(0.,dot(no,-ray));
+        vec3 lit=color*(vec3(.17,.18,.21)+vec3(1.02,1.10,1.08)*key+vec3(.39,.28,.21)*rim)
+          +vec3(.026,.036,.038)*pow(1.-facing,3.)*key;
+        gl_FragColor=vec4(mix(lit,vec3(.021,.029,.031),smoothstep(.82,3.8,d)*.78),1.);return;
+      }
       float torch=pow(max(0.,dot(ray,front)),7.) / (1.+.22*d*d);
       float shade=.48 + .24*max(0.,dot(no,normalize(vec3(.35,.8,.24)))) + .58*torch;
       vec3 lit=color*shade+vec3(.11,.028,.011)*threat*(1.-smoothstep(.2,5.,d));
@@ -226,7 +260,7 @@ function createRenderer(canvas, map) {
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)){console.warn(gl.getProgramInfoLog(program));return null;}
   gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.clearColor(.043,.029,.041,1);
   const a=['p','n','c'].map(k=>gl.getAttribLocation(program,k));
-  const u=Object.fromEntries(['eye','side','up','front','offset','turn','aspect','threat'].map(k=>[k,gl.getUniformLocation(program,k)]));
+  const u=Object.fromEntries(['eye','side','up','front','offset','turn','jawTurn','aspect','threat'].map(k=>[k,gl.getUniformLocation(program,k)]));
   const faces=[[[1,0,0],[1,1,1],[1,-1,1],[1,-1,-1],[1,1,-1]],[[-1,0,0],[-1,1,-1],[-1,-1,-1],[-1,-1,1],[-1,1,1]],[[0,1,0],[-1,1,-1],[-1,1,1],[1,1,1],[1,1,-1]],[[0,-1,0],[-1,-1,1],[-1,-1,-1],[1,-1,-1],[1,-1,1]],[[0,0,1],[-1,1,1],[-1,-1,1],[1,-1,1],[1,1,1]],[[0,0,-1],[1,1,-1],[1,-1,-1],[-1,-1,-1],[-1,1,-1]]];
   let data=[];
   function shape(orb,x,y,z,sx,sy,sz,hex,spin=0){
@@ -254,6 +288,9 @@ function createRenderer(canvas, map) {
   const stairMesh=mesh(()=>{
     for(let i=0;i<4;i++){const h=.09+i*.105;box(-.34+i*.21,h*.5,0,.24,h,.72,0x677578);box(-.34+i*.21,h+.008,0,.18,.018,.70,0x90d9df);}
     for(const z of [-.38,.38]){box(.27,.30,z,.036,.60,.038,0x95c6c7);box(-.25,.25,z,.037,.50,.037,0x95c6c7);box(0,.52,z,.57,.038,.038,0x759d9d);}
+    box(.20,.76,.35,.035,.61,.035,0x71a1a5);
+    box(.20,1.10,.35,.57,.34,.062,0x68d4de);
+    for(let i=0;i<3;i++)box(.047+i*.145,1.015+i*.065,.35,.148,.052,.08,0x153a44);
   });
   const chef=mesh(()=>{
     ball(-.056,.29,0,.49,.55,.47,0x624349);box(-.047,.25,0,.38,.35,.36,0x95745f);
@@ -348,55 +385,93 @@ function createRenderer(canvas, map) {
     }
   }
   const scareHead=mesh(()=>{
-    ball(-.24,.31,0,.68,.78,1.02,0x211c23);
-    ball(-.13,.77,0,.69,.66,.82,0x523638);
-    ball(.08,.824,0,.47,.52,.70,0x664347);
-    ball(.19,.62,0,.48,.39,.62,0x4c3033);
-    ball(.38,.671,0,.39,.248,.42,0x905648);
-    ball(.535,.665,0,.097,.192,.33,0xa26759);
-    for(const z of [-1,1]){
-      ball(.581,.674,z*.083,.028,.061,.092,0x231518);
-      ball(.206,.845,z*.232,.224,.128,.203,0x221b24);
-      ball(.309,.853,z*.225,.043,.063,.071,0xf0994b);
-      ball(.334,.853,z*.222,.016,.045,.019,0x160e11);
-      ball(.343,.866,z*.237,.012,.014,.014,0xffdf83);
-      box(.214,.907,z*.239,.223,.060,.23,0x493038,-z*.32);
-      wedge([[.008,1.008,z*.278],[-.021,1.308,z*.474],[.071,.951,z*.408]],0x684343);
-      wedge([[.016,1.015,z*.324],[.004,1.245,z*.442],[.049,.996,z*.395]],0x966053);
+    // Taper one angular skull continuously into a long snout rather than stacking round masks.
+    const stations=[[-.54,.70,.31,.26],[-.28,.738,.390,.406],[-.025,.765,.326,.385],
+      [.16,.747,.232,.311],[.323,.702,.163,.252],[.49,.663,.119,.212],[.576,.650,.096,.168]];
+    const count=14,ring=([x,y,h,w])=>Array.from({length:count},(_,i)=>{
+      const t=i*Math.PI*2/count;return [x,y+h*Math.cos(t),w*Math.sin(t)];
+    }),rings=stations.map(ring);
+    for(let i=0;i<rings.length-1;i++)for(let j=0;j<count;j++){
+      const n=(j+1)%count,A=rings[i][j],B=rings[i][n],C=rings[i+1][n],D=rings[i+1][j];
+      const normal=unit(cross(sub(B,A),sub(D,A)));
+      const shade=.88+.16*Math.max(normal[1],0)+.03*Math.sin(i*18+j*7);
+      const c=[.39*shade,.335*shade,.28*shade];
+      for(const q of [A,B,C,A,C,D])data.push(...q,...normal,...c);
     }
-    for(let i=0;i<9;i++){
-      const z=(i-4)*.058,y=.997+.055*Math.cos(i*.65);
-      tapered([[-.164,y,z],[-.196,y+.10,z*1.10],[-.26,y+.154,z*1.16]],[.045,.025,.004],i%2?0x372733:0x493241);
+    ball(-.38,.36,0,.81,.81,1.05,0x35312f);
+    ball(.565,.648,0,.105,.174,.339,0x77655a);
+    for(const z of [-1,1]){
+      ball(.606,.655,z*.084,.024,.064,.071,0x161414);
+      ball(.236,.824,z*.238,.155,.066,.132,0x3c3029);
+      ball(.302,.818,z*.239,.045,.037,.040,0xb18a55);
+      ball(.320,.818,z*.235,.014,.028,.018,0x171618);
+      ball(.325,.825,z*.242,.008,.010,.010,0xf4deae);
+      // A low bony ridge slopes from the outer corner toward the bridge.
+      tapered([[.305,.835,z*.210],[.235,.876,z*.235],[.103,.913,z*.263]],[.015,.026,.008],0x554539);
+      // Broken cheek silhouette with short backward-facing bristles.
+      for(let j=0;j<5;j++){
+        const x=.189-j*.059,y=.746+j*.018,w=.286+j*.016;
+        tapered([[x,y,z*w],[x-.058,y+.014,z*(w+.034)],[x-.138,y+.023,z*(w+.064)]],
+          [.018,.017,.002],j%2?0x655445:0x493f36);
+      }
+      wedge([[.026,.965,z*.27],[-.103,1.135,z*.5],[.064,.934,z*.425]],0x51453e);
+      wedge([[.022,.977,z*.313],[-.062,1.077,z*.451],[.044,.952,z*.390]],0x705e50);
+      for(let j=0;j<3;j++){
+        const x=.476-j*.061, edge=.108+j*.040;
+        tapered([[x,.61,z*edge],[x+.009,.55,z*(edge+.007)]],[.024,.002],0xbcad90);
+      }
+    }
+    for(let i=0;i<11;i++){
+      const z=(i-5)*.043,y=1.015+.043*Math.cos(i*.72);
+      tapered([[-.13,y,z],[-.215,y+.081,z*1.10],[-.32,y+.18,z*1.20]],[.036,.025,.002],i%2?0x63564b:0x493f3b);
     }
   });
   const scareJaw=mesh(()=>{
-    ball(.227,.50,0,.49,.20,.51,0x342126);
-    ball(.34,.532,0,.355,.069,.378,0x150e14);
-    for(const s of [-1,1]){
-      tapered([[.326,.50,s*.218],[.38,.496,s*.31],[.427,.555,s*.355],[.43,.666,s*.368]], [.070,.060,.039,.005],0xe9ce9d);
-      for(let j=0;j<3;j++)ball(.444-j*.042,.54,s*(.064+j*.053),.057,.069,.043,0xbea58a);
+    ball(.267,.476,0,.52,.158,.48,0x443832);
+    ball(.367,.520,0,.37,.075,.36,0x1b1516);
+    for(const z of [-1,1]){
+      const tip=z<0?.789:.748;
+      tapered([[.334,.483,z*.198],[.403,.487,z*.294],[.482,.55,z*.353],[.518,.652,z*.378],[.513,tip,z*.373]],
+        [.063,.061,.043,.023,.002],0xe9dcc1);
+      // A dried dark stain on one tusk; no injury geometry.
+      if(z>0)tapered([[.517,.660,z*.378],[.515,.70,z*.376],[.513,tip,z*.373]],[.023,.014,.0025],0x773431);
+      for(let j=0;j<3;j++){
+        const x=.491-j*.060, edge=.087+j*.046;
+        tapered([[x,.503,z*edge],[x+.010,.561+(j%2)*.018,z*(edge+.008)]],[.026,.002],0xcebea2);
+      }
     }
   });
   const scareFloor=mesh(()=>{
-    box(.9,-.055,0,4,.10,4,0x211a23);
-    for(let i=0;i<4;i++)box(.18+i*.56,.002,0,.012,.007,3.8,0x3e3036);
-    ball(1.10,.010,0,.90,.014,1.08,0x0e0a12);
+    box(1.38,-.055,0,4,.10,2.1,0x494945);
+    for(let i=0;i<5;i++)box(.14+i*.55,.002,0,.016,.006,2.06,0x282e2e);
+    for(const z of [-1,1]){
+      box(1.46,.86,z*1.03,4,1.80,.10,0x434a48);
+      box(1.46,.69,z*.974,4,.049,.026,0x56605b);
+      for(let j=0;j<4;j++)box(.45+j*.82,.91,z*.96,.065,1.82,.07,0x2d3536);
+    }
+    box(3.43,.88,0,.12,1.81,2.0,0x363c3b);
+    box(3.35,.72,.28,.05,1.41,.63,0x242a2a);
+    box(3.31,1.46,.28,.04,.022,.67,0x738b85);
+    ball(1.10,.010,0,.90,.014,1.08,0x171919);
   });
   function drawScare(seconds,reduced){
     if(gl.isContextLost())return false;
     const dpr=Math.min(1.5,globalThis.devicePixelRatio||1);
     const w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-    const q=reduced?1:Math.max(0,Math.min(1,(seconds-.145)/.233));
-    const strike=q*q*(3-2*q);
-    const settle=reduced?1:Math.max(0,Math.min(1,(seconds-.378)/.42));
     const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
-    const fall=reduced?0:smooth((seconds-.435)/.455);
-    const mouth=reduced?0:smooth((seconds-.12)/.12)*(1-smooth((seconds-.297)/.128));
-    const depth=2.36-1.27*strike+.095*settle+.24*fall;
-    const after=reduced?0:Math.max(0,seconds-.378);
-    const drift=reduced?0:Math.sin(after*20)*Math.exp(-after*7)*.036;
-    const yaw=-.10*fall+drift*.7,pitch=.41*fall,roll=-1.05*fall;
+    // First it listens off-axis. The jaw opens before the rush; the floor rolls after impact.
+    const stir=reduced?1:smooth(seconds/.265);
+    const strike=reduced?1:smooth((seconds-.274)/.177);
+    const settle=reduced?0:smooth((seconds-.463)/.35);
+    const fall=reduced?0:smooth((seconds-.515)/.48);
+    const mouth=reduced?.21:smooth((seconds-.187)/.160)*(1-smooth((seconds-.433)/.085));
+    const snap=reduced?0:smooth((seconds-.423)/.071)*(1-smooth((seconds-.51)/.13));
+    const depth=reduced?1.19:2.55-.08*stir-1.47*strike+.095*settle+.24*fall;
+    const reach=reduced?0:Math.sin(Math.PI*strike);
+    const lift=reduced?0:-.045*stir+.067*reach-.033*snap+.025*settle;
+    const offsetZ=reduced?-.035:.32*(1-strike)-.045*strike;
+    const yaw=-.13*fall-.027*reach,pitch=.41*fall+.034*reach,roll=-1.05*fall;
     const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
     const cr=Math.cos(roll),sr=Math.sin(roll);
     const side=[-sy,0,cy],up=[-cy*sp,cp,-sy*sp];
@@ -406,11 +481,16 @@ function createRenderer(canvas, map) {
     gl.uniform3f(u.front,cy*cp,sp,sy*cp);
     gl.uniform3f(u.side,...side.map((n,i)=>n*cr+up[i]*sr));
     gl.uniform3f(u.up,...up.map((n,i)=>n*cr-side[i]*sr));
-    gl.uniform1f(u.aspect,w/h);gl.uniform1f(u.threat,1.15);
+    gl.uniform1f(u.aspect,w/h);gl.uniform1f(u.threat,-1.);
     paint(scareFloor);
-    const face=Math.PI+drift;
-    paint(scareHead,depth,drift,drift*.75,face);
-    paint(scareJaw,depth,drift-.125*mouth,drift*.75,face);
+    const face=Math.PI+(reduced?.14:.74*(1-strike)-.16*strike+.18*settle);
+    paint(scareHead,depth,lift,offsetZ,face);
+    // Rotate around the hinge behind the lower molars, not around the mesh's world origin.
+    const gape=.67*mouth,c=Math.cos(gape),sn=Math.sin(gape),hingeX=.054,hingeY=.531;
+    const dx=hingeX*(1-c)-hingeY*sn,dy=hingeY*(1-c)+hingeX*sn;
+    gl.uniform2f(u.jawTurn,c-1,sn);
+    paint(scareJaw,depth+dx*Math.cos(face),lift+dy,offsetZ+dx*Math.sin(face),face);
+    gl.uniform2f(u.jawTurn,0,0);
     gl.clearColor(.043,.029,.041,1);
     return true;
   }
@@ -470,13 +550,13 @@ const upperMap=[
  '#...............##','#.####.#.##.###.##','#.#....#....#...##','#.#.##.######.#.##',
  '#...............##','#.###.#.#####.#.##','#......###......##','##################','##################'
 ];
-let map=groundMap,floor=0,landingGrace=0;
+let map=groundMap,floor=0,landingGrace=0,stairReadyAt=0;
 const W=map[0].length,H=map.length;
 const cell=c=>{const y=map.findIndex(row=>row.includes(c));return{x:map[y].indexOf(c)+.5,y:y+.5};};
 const tile=(x,y)=>({x:x+.5,y:y+.5});
 const table=cell('T'), entry=cell('S'), exit=cell('E');
 const stairs=[tile(6,5),tile(1,10)];
-const atStair=()=>gap(player,stairs[floor])<.84;
+const atStair=()=>{const p=stairs[floor];return gap(player,p)<1.12&&!blocked((player.x+p.x)/2,(player.y+p.y)/2);};
 const stove=tile(9,5), serve=tile(13,5), power=tile(13,5);
 const layouts=[
  {name:'Горячий цех',key:tile(16,6),fuse:tile(5,8),pasta:tile(5,3),sauce:tile(6,6)},
@@ -509,8 +589,19 @@ let stamina=1,sprinting=false,touchSprint=false;
 const unlocked=()=>quest==='cook'?served:powerOn;
 let time=0,hunt=0,next=null,routing=0,pepper=0,flash='',flashUntil=0,stamp=null;
 let joy={x:0,y:0};const held=new Set();let dragging=null;
-let renderer=null;try{renderer=typeof createRenderer==='function'?createRenderer(canvas,map):null;}catch(e){console.warn('WebGL:',e);}
-if(!renderer)renderer=makeRaycast(canvas);
+function webglRenderer(){
+ try{return createRenderer(canvas,groundMap);}catch(e){console.warn('WebGL:',e);return null;}
+}
+function fallbackRenderer(){
+ const direct=makeRaycast(canvas);if(direct)return direct;
+ // A canvas that already acquired WebGL cannot switch to 2D. Keep #stage for input.
+ const layer=document.createElement('canvas');layer.width=864;layer.height=624;layer.className='raycast-layer';layer.setAttribute('aria-hidden','true');
+ const raycast=makeRaycast(layer);if(raycast)canvas.after(layer);return raycast;
+}
+let renderer=webglRenderer()||fallbackRenderer();
+let graphicsLost=false,lostAt=0,frameId=null;
+const graphicsStatus=$('graphics-status'),reloadGraphics=$('graphics-reload');
+reloadGraphics.addEventListener('click',()=>location.reload());
 const copyText=(id,text)=>{const e=$(id);if(e&&e.textContent!==text)e.textContent=text;};
 function show(title,text,button){
  if(phase!=='intro')copyText('story-label',phase==='won'?'Эпилог':phase==='lost'?'Смена ещё не закрыта':'Ночная столовая');
@@ -536,6 +627,7 @@ function showPrologue(){
  show('Последний заказ','Пролог · три коротких кадра. Можно пропустить в любой момент.','Смотреть пролог');hud();
 }
 function finishPrologue(){
+ if(graphicsLost)return;
  if(phase!=='intro'&&phase!=='cutscene')return;
  try{window.sessionStorage.setItem(prologueKey,'yes');}catch{}
  showQuestMenu();$('start').focus({preventScroll:true});
@@ -570,32 +662,36 @@ function hud(){
  const states={intro:'Пролог',cutscene:'Пролог',menu:'Тишина',calm:'Ужин',chase:'Погоня',paused:'Пауза',won:'Свобода',lost:'Пойман'};
  const phaseTitle=phase==='chase'&&rush&&!floor?'Кабан ускорился':states[phase];
  const act='E или «Действие»: ';
- const nearTable=gap(player,table)<1.56, nearExit=gap(player,exit)<.96;
- let goal='Подойди к столу с пастой.';
+ const nearTable=!floor&&gap(player,table)<1.56, nearExit=gap(player,exit)<.96;
+ let goal='Тарелка в столовой. Голубая стрелка на карте ведёт к лестнице.';
  if(phase==='intro'||phase==='cutscene')goal='00:07. Столовая закрыта. В зале кто-то ужинает.';
  if(phase==='menu')goal='Выбери задание. Погоня начнётся только после приправы.';
+ if(phase==='calm'&&floor)goal='Склад можно осмотреть. Чтобы начать задание, вернись к тарелке внизу.';
  if(phase==='calm'&&nearTable)goal=act+'подсыпать приправу.';
  if(phase==='chase'){
   if(gotKey)goal=nearExit?act+'открыть выход.':'К зелёному выходу на мини-карте.';
   else if(unlocked())goal='Ключ доступен. Ищи жёлтую отметку.';
-  else if(quest==='repair')goal=!gotFuse?'Предохранитель на 2-м этаже. Ищи лестницу.':gap(player,power)<.94?act+'вставить предохранитель.':'К синему щитку на мини-карте.';
+  else if(quest==='repair')goal=!gotFuse?'Предохранитель на 2-м этаже. Лестница отмечена голубой стрелкой.':gap(player,power)<.94?act+'вставить предохранитель.':'К синему щитку на мини-карте.';
   else if(cooked)goal=gap(player,serve)<.94?act+'подать блюдо.':'Неси блюдо к подаче (розовый квадрат).';
   else if(gotPasta&&gotSauce)goal=gap(player,stove)<.94?act+'приготовить болоньезе.':'К плите (оранжевый квадрат).';
-  else goal=!gotPasta?'Возьми пасту (белая точка на 1-м этаже).':'Соус на 2-м этаже. Ищи лестницу.';
+  else goal=!gotPasta?'Возьми пасту (белая точка на 1-м этаже).':'Соус на 2-м этаже. Лестница отмечена голубой стрелкой.';
   if(floor)goal=(quest==='cook'?gotSauce:gotFuse)?'Возвращайся к лестнице на 1-й этаж.':'Ищи нужный предмет на мини-карте. Кабан внизу.';
  }
  if(phase==='won')goal='Дверь закрылась за тобой.';
  if(phase==='lost')goal='Кабан тебя догнал.';
  if(phase==='paused')goal='Время остановлено.';
  if(flashUntil>time&&(phase==='calm'||phase==='chase'))goal=flash;
- if(phase==='chase'&&atStair())goal=act+(floor?'спуститься на 1-й этаж.':'подняться на 2-й этаж.');
+ const onStairs=(phase==='calm'||phase==='chase')&&atStair();
+ const stairLabel=floor?'Спуститься':'Подняться';
+ copyText('action',onStairs?stairLabel:'Действие');
+ if(onStairs)goal=(floor?'Лестница на 1-й этаж':'Лестница на 2-й этаж')+'. E или «'+stairLabel+'».';
  copyText('phase',phaseTitle);copyText('objective',goal);
  copyText('inventory',quest==='repair'?'Пред. '+(gotFuse?'✓':'×')+' · Ток '+(powerOn?'✓':'×')+' · Ключ '+(gotKey?'✓':'×'):'Паста '+(gotPasta?'✓':'×')+' · Соус '+(gotSauce?'✓':'×')+' · Ключ '+(gotKey?'✓':'×'));
  copyText('run',run?'#'+run+' · Этаж '+(floor+1)+' · '+layout.name:'2 этажа · 3 раскладки');
  copyText('stamina','Рывок '+Math.floor(stamina*10)*10+'%');
 }
 function begin(){
- floor=0;map=groundMap;landingGrace=0;
+ floor=0;map=groundMap;landingGrace=0;stairReadyAt=0;
  layout=layouts[run++%layouts.length];({key,fuse,pasta,sauce}=layout);
  quest=document.querySelector('[name="quest"]:checked')?.value==='repair'?'repair':'cook';
  player=makePlayer();boar=makeBoar();seasoned=gotKey=gotFuse=powerOn=gotPasta=gotSauce=cooked=served=rush=distracted=false;
@@ -604,7 +700,7 @@ function begin(){
 }
 function pause(){
  if(phase==='calm'||phase==='chase'){resume=phase;phase='paused';controlsOff();questPicker(false);try{if(document.pointerLockElement===canvas)document.exitPointerLock();}catch{}show('Пауза','Кабан подождёт.','Продолжить');}
- else if(phase==='paused'){phase=resume;controlsOff();stamp=null;$('overlay').hidden=true;}
+ else if(phase==='paused'&&!graphicsLost){phase=resume;controlsOff();stamp=null;$('overlay').hidden=true;}
  hud();
 }
 const scare=$('boar-scare'), scareSkip=$('scare-skip'), scareSound=$('scare-sound');
@@ -629,11 +725,15 @@ function stopScareTone(){
 function playScareTone(){
  if(document.hidden||!scareEnabled||scareAudio?.state!=='running')return;
  try{
-  const t=scareAudio.currentTime, gain=scareAudio.createGain(), voice=scareAudio.createOscillator();
-  scareGain=gain;gain.connect(scareAudio.destination);voice.connect(gain);voice.type='triangle';
-  voice.frequency.setValueAtTime(118,t);voice.frequency.exponentialRampToValueAtTime(56,t+.28);
-  gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.09,t+.032);gain.gain.exponentialRampToValueAtTime(.001,t+.31);
-  voice.onended=()=>{gain.disconnect();if(scareGain===gain)scareGain=null;};voice.start(t);voice.stop(t+.32);
+  const t=scareAudio.currentTime,gain=scareAudio.createGain(),voice=scareAudio.createOscillator(),filter=scareAudio.createBiquadFilter();
+  scareGain=gain;gain.connect(scareAudio.destination);filter.connect(gain);voice.connect(filter);
+  // One short guttural scrape, not a loudness spike. The low-pass keeps its top end soft.
+  voice.type='sawtooth';voice.frequency.setValueAtTime(82,t);voice.frequency.exponentialRampToValueAtTime(101,t+.13);
+  voice.frequency.exponentialRampToValueAtTime(38,t+.40);
+  filter.type='lowpass';filter.Q.value=.55;filter.frequency.setValueAtTime(250,t);filter.frequency.exponentialRampToValueAtTime(860,t+.16);filter.frequency.exponentialRampToValueAtTime(195,t+.41);
+  gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.079,t+.144);gain.gain.exponentialRampToValueAtTime(.016,t+.245);
+  gain.gain.exponentialRampToValueAtTime(.052,t+.319);gain.gain.exponentialRampToValueAtTime(.001,t+.425);
+  voice.onended=()=>{voice.disconnect();filter.disconnect();gain.disconnect();if(scareGain===gain)scareGain=null;};voice.start(t);voice.stop(t+.43);
  }catch{}
 }
 scareSound.disabled=!AudioCtor;if(!AudioCtor)scareEnabled=false;syncScareSound();
@@ -652,7 +752,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!scare.hid
 function finishScare(){
  if(scare.hidden)return;
  clearTimeout(scareToneTimer);clearTimeout(scareEndTimer);stopScareTone();scare.hidden=true;scareStartedAt=null;scare.classList.remove('scare-3d');
- showOutcome(false);if(!document.hidden)$('start').focus({preventScroll:true});
+ showOutcome(false);if(!document.hidden)(graphicsLost?reloadGraphics:$('start')).focus({preventScroll:true});
 }
 function showOutcome(won){questPicker(true);show(won?'Ты выбрался!':'Кабан догнал',won?(quest==='cook'?'Из зала снова донёсся стук вилки. Принтер выплюнул ещё один чек: «Заказ принят». Ты уже был по ту сторону двери.':'Когда включился свет над выходом, принтер напечатал последнее: «Смена закрыта». На этот раз дверь поддалась.'):'Стук вилки стих. Смена ещё не закрыта. Следи за мини-картой и береги рывок.','Играть снова');hud();}
 function end(won){
@@ -668,17 +768,19 @@ function end(won){
  scareEndTimer=setTimeout(finishScare,1350);
 }
 function action(){
- if(phase==='calm'){
-  if(gap(player,table)>=1.56){notice('Приправа на столе. Подойди ближе.');return;}
-  seasoned=true;phase='chase';pepper=1;hunt=0;routing=0;notice('Он перестал жевать. Беги!');
-  return;
- }
- if(phase!=='chase')return;
+ if(phase!=='calm'&&phase!=='chase')return;
  if(atStair()){
+  const now=performance.now();if(now<stairReadyAt)return;stairReadyAt=now+350;
   floor=1-floor;map=floor?upperMap:groundMap;
   Object.assign(player,stairs[floor],{yaw:floor?-Math.PI/2:0,pitch:0});
   next=null;routing=0;rush=false;landingGrace=floor?0:1.15;
-  notice(floor?'Склад. Кабан остался внизу.':'Ты снова в столовой.');
+  notice(floor?(phase==='calm'?'Склад можно осмотреть. Приправа ждёт у тарелки внизу.':'Склад. Кабан остался внизу.'):'Ты снова в столовой.');
+  return;
+ }
+ if(phase==='calm'){
+  if(floor){notice('Чтобы начать задание, спустись к тарелке в столовой.');return;}
+  if(gap(player,table)>=1.56){notice('Приправа на столе. Подойди ближе.');return;}
+  seasoned=true;phase='chase';pepper=1;hunt=0;routing=0;notice('Он перестал жевать. Беги!');
   return;
  }
  if(floor)return;
@@ -714,6 +816,7 @@ function step(dt){
  const vx=(Math.cos(player.yaw)*f-Math.sin(player.yaw)*s)*speed*dt/norm;
  const vy=(Math.sin(player.yaw)*f+Math.cos(player.yaw)*s)*speed*dt/norm;
  walk(player,vx,vy,.20);
+ if(stairReadyAt&&!atStair())stairReadyAt=0;
  if(phase==='chase'){
   if(floor){
    if(quest==='repair'&&!gotFuse&&gap(player,fuse)<.55){gotFuse=true;notice('Предохранитель взят. Вернись к щитку внизу.');}
@@ -740,10 +843,13 @@ function drawRadar(){
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){rctx.fillStyle=map[y][x]==='#'?(floor?'#374d59':'#422624'):(floor?'#17232a':'#1f181a');rctx.fillRect(x*sx,y*sy,Math.ceil(sx),Math.ceil(sy));}
  const dot=(p,c)=>{rctx.fillStyle=c;rctx.beginPath();rctx.arc(p.x*sx,p.y*sy,Math.min(sx,sy)*.32,0,Math.PI*2);rctx.fill();};
  const square=(p,c)=>{rctx.fillStyle=c;rctx.fillRect((p.x-.27)*sx,(p.y-.27)*sy,sx*.54,sy*.54);};
- square(stairs[floor],'#9de9ed');
+ // Contrast badge and arrow: up from dining room, down from warehouse.
+ const p=stairs[floor];rctx.save();rctx.translate(p.x*sx,p.y*sy);rctx.scale(sx,floor?-sy:sy);
+ rctx.fillStyle='#063539';rctx.fillRect(-.57,-.57,1.14,1.14);rctx.fillStyle='#9ffcff';
+ rctx.beginPath();rctx.moveTo(0,-.52);rctx.lineTo(.48,-.02);rctx.lineTo(.17,-.02);rctx.lineTo(.17,.48);rctx.lineTo(-.17,.48);rctx.lineTo(-.17,-.02);rctx.lineTo(-.48,-.02);rctx.closePath();rctx.fill();rctx.restore();
  if(floor){
-  if(quest==='repair'&&!gotFuse)dot(fuse,'#6be3ff');
-  if(quest==='cook'&&!gotSauce)dot(sauce,'#f76751');
+  if(seasoned&&quest==='repair'&&!gotFuse)dot(fuse,'#6be3ff');
+  if(seasoned&&quest==='cook'&&!gotSauce)dot(sauce,'#f76751');
  }else{
   dot(table,'#ffd181');
   if(seasoned){
@@ -756,7 +862,7 @@ function drawRadar(){
  rctx.save();rctx.translate(player.x*sx,player.y*sy);rctx.rotate(player.yaw);rctx.beginPath();rctx.moveTo(sx*.58,0);rctx.lineTo(-sx*.37,sy*.28);rctx.lineTo(-sx*.37,-sy*.28);rctx.closePath();rctx.fillStyle='#fff9de';rctx.fill();rctx.restore();
 }
 const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','ShiftLeft','ShiftRight']);
-addEventListener('keydown',e=>{if(gameKeys.has(e.code)){if(phase==='calm'||phase==='chase'){held.add(e.code);e.preventDefault();}}else if(!e.repeat&&e.code==='KeyE'){if(phase==='intro')advancePrologue();else action();e.preventDefault();}else if(!e.repeat&&(e.code==='Escape'||e.code==='KeyP')){if((phase==='intro'||phase==='cutscene')&&e.code==='Escape')finishPrologue();else pause();e.preventDefault();}});
+addEventListener('keydown',e=>{if(graphicsLost||!renderer)return;if(gameKeys.has(e.code)){if(phase==='calm'||phase==='chase'){held.add(e.code);e.preventDefault();}}else if(!e.repeat&&e.code==='KeyE'){if(phase==='intro')advancePrologue();else action();e.preventDefault();}else if(!e.repeat&&(e.code==='Escape'||e.code==='KeyP')){if((phase==='intro'||phase==='cutscene')&&e.code==='Escape')finishPrologue();else pause();e.preventDefault();}});
 addEventListener('keyup',e=>held.delete(e.code));
 addEventListener('blur',()=>{controlsOff();if(phase==='calm'||phase==='chase')pause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(phase==='calm'||phase==='chase'))pause();});
@@ -767,11 +873,34 @@ canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||(phase!=='
 canvas.addEventListener('pointermove',e=>{if(document.pointerLockElement!==canvas&&dragging===e.pointerId)look(e.movementX||0,e.movementY||0);});
 for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(dragging===e.pointerId)dragging=null;});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas)look(e.movementX,e.movementY);});
-$('start').addEventListener('click',()=>{if(!renderer||!scare.hidden)return;if(phase==='intro')advancePrologue();else if(phase==='paused')pause();else if(phase==='menu'||phase==='won'||phase==='lost')begin();});
+$('start').addEventListener('click',()=>{if(graphicsLost||!renderer||!scare.hidden)return;if(phase==='intro')advancePrologue();else if(phase==='paused')pause();else if(phase==='menu'||phase==='won'||phase==='lost')begin();});
 $('skip-prologue').addEventListener('click',finishPrologue);
 $('cutscene-skip').addEventListener('click',finishPrologue);
 $('pause').addEventListener('click',pause);$('action').addEventListener('click',action);
-function loop(now){const dt=stamp===null?0:Math.min(.035,(now-stamp)/1000);stamp=now;step(dt);if(!scare.hidden&&typeof renderer.drawScare==='function'){if(scareStartedAt===null)scareStartedAt=now;if(scare.classList.contains('scare-3d')&&renderer.drawScare((now-scareStartedAt)/1000,scareReduced)===false)scare.classList.remove('scare-3d');requestAnimationFrame(loop);return;}const camera=cinematicPlayer(now);renderer.draw({player:camera,floor,floorMap:map,stair:stairs[floor],cinemaGlance,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,seasoned,gotKey,gotFuse,powerOn,gotPasta,gotSauce,cooked,served,showKey:unlocked(),exitReady:unlocked()&&gotKey,distracted,run,rush,time:time+((phase==='menu'||phase==='intro'||phase==='cutscene')?now/1000:0),pepper});if(phase!=='cutscene')drawRadar();requestAnimationFrame(loop);}
+function loop(now){frameId=null;if(graphicsLost)return;const dt=stamp===null?0:Math.min(.035,(now-stamp)/1000);stamp=now;step(dt);if(!scare.hidden&&typeof renderer.drawScare==='function'){if(scareStartedAt===null)scareStartedAt=now;if(scare.classList.contains('scare-3d')&&renderer.drawScare((now-scareStartedAt)/1000,scareReduced)===false)scare.classList.remove('scare-3d');nextFrame();return;}const camera=cinematicPlayer(now);renderer.draw({player:camera,floor,floorMap:map,stair:stairs[floor],cinemaGlance,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,seasoned,gotKey,gotFuse,powerOn,gotPasta,gotSauce,cooked,served,showKey:unlocked(),exitReady:unlocked()&&gotKey,distracted,run,rush,time:time+((phase==='menu'||phase==='intro'||phase==='cutscene')?now/1000:0),pepper});if(phase!=='cutscene')drawRadar();nextFrame();}
+function nextFrame(){if(!graphicsLost&&frameId===null)frameId=requestAnimationFrame(loop);}
+if(renderer?.drawScare){
+ canvas.addEventListener('webglcontextlost',event=>{
+  if(!renderer?.drawScare)return;
+  event.preventDefault();if(graphicsLost)return;
+  graphicsLost=true;lostAt=performance.now();
+  if(frameId!==null)cancelAnimationFrame(frameId);frameId=null;stamp=null;
+  if(phase==='calm'||phase==='chase')pause();
+  scare.classList.remove('scare-3d');
+  $('overlay').inert=$('cinema').inert=true;graphicsStatus.hidden=false;
+  if(scare.hidden&&!document.hidden)reloadGraphics.focus({preventScroll:true});
+ });
+ canvas.addEventListener('webglcontextrestored',()=>{
+  if(!graphicsLost)return;
+  const fresh=webglRenderer()||fallbackRenderer();if(!fresh)return;
+  renderer=fresh;
+  if(phase==='cutscene'&&cinemaAt!==null)cinemaAt+=performance.now()-lostAt;
+  const refocus=document.activeElement===reloadGraphics;
+  graphicsLost=false;stamp=null;graphicsStatus.hidden=true;$('overlay').inert=$('cinema').inert=false;
+  if(refocus&&!document.hidden)(!scare.hidden?scareSkip:phase==='cutscene'?$('cutscene-skip'):$('start')).focus({preventScroll:true});
+  nextFrame();
+ });
+}
 function makeRaycast(target){
  let g;try{g=target.getContext('2d');}catch{return null;}if(!g)return null;
  const dw=target.width,dh=target.height,columns=160,depth=new Float32Array(columns);
@@ -796,7 +925,7 @@ function makeRaycast(target){
     ell(-.5,.09,.078,.15,'#f3d9aa');ell(.5,.09,.078,.15,'#f3d9aa');
    }else if(type==='table'){g.fillStyle='#824b2e';g.fillRect(-.65,.11,1.30,.42);ell(0,.12,.65,.25,'#94563c');ell(0,.08,.33,.13,'#ffe1a0');ell(0,.05,.23,.09,'#db873a');ell(0,.045,.12,.045,'#b64430');}
    else if(type==='key'){g.fillStyle='#ffdc48';g.fillRect(-.09,-.59,.18,.52);ell(0,-.63,.19,.16,'#ffe581');}
-   else if(type==='stairs'){for(let i=0;i<4;i++){g.fillStyle=i%2?'#69848a':'#9de9ed';g.fillRect(-.44,i*.093,.88,.087);}}
+   else if(type==='stairs'){g.fillStyle='#80e5eb';g.fillRect(.12,-.69,.035,.69);g.fillRect(-.18,-.82,.50,.29);g.fillStyle='#184451';for(let i=0;i<3;i++)g.fillRect(-.14+i*.12,-.63-i*.06,.13,.048);for(let i=0;i<4;i++){g.fillStyle=i%2?'#69848a':'#9de9ed';g.fillRect(-.44,i*.093,.88,.087);}}
    else if(type!=='exit'){
     const tones={fuse:'#72ddff',power:powerOn?'#95f585':'#5fa8ff',pasta:'#fff2bd',sauce:'#f76751',stove:'#ffb35a',serve:'#ff94bc'};
     g.fillStyle=tones[type];g.fillRect(-.16,-.52,.32,.34);g.fillStyle='#221815';g.fillRect(-.09,-.46,.18,.08);
@@ -820,7 +949,7 @@ function makeRaycast(target){
  }
  return {draw};
 }
-if(renderer){if(sawPrologue())showQuestMenu();else showPrologue();requestAnimationFrame(loop);}else{$('skip-prologue').hidden=true;questPicker(false);hud();show('Нет 3D-режима','Открой этот файл в браузере с Canvas или WebGL.','Недоступно');$('start').disabled=true;}
+if(renderer){if(sawPrologue())showQuestMenu();else showPrologue();nextFrame();}else{$('skip-prologue').hidden=true;questPicker(false);hud();show('Нет 3D-режима','Открой этот файл в браузере с Canvas или WebGL.','Недоступно');$('start').disabled=true;}
 })();
 
 </script>
