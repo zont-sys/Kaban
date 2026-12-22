@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="data:,">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#161610">
   <title>Последняя щепотка</title>
@@ -84,9 +85,9 @@
         Math.sqrt((coarse ? 1050000 : 8294400) / area));
       const build = "Build/";
       const settings = {
-        dataUrl: build + "Web.data",
-        frameworkUrl: build + "Web.framework.js",
-        codeUrl: build + "Web.wasm",
+        dataUrl: build + "Web.data?v=82-right",
+        frameworkUrl: build + "Web.framework.js?v=82-right",
+        codeUrl: build + "Web.wasm?v=82-right",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "DefaultCompany",
         productName: "KabanUnity",
@@ -94,7 +95,7 @@
         devicePixelRatio: dpr
       };
       const loader = document.createElement("script");
-      loader.src = build + "Web.loader.js";
+      loader.src = build + "Web.loader.js?v=82-right";
       loader.onerror = () => fail("Не удалось загрузить Unity. Проверь подключение и обнови страницу.");
       loader.onload = () => {
         createUnityInstance(canvas, settings, value => { progress.value = value; }).then(() => {
