@@ -46,6 +46,9 @@
   .card p {margin:4px auto;font-size:.74rem;line-height:1.24}
   #quest-picker {margin:4px 0 5px}
 }
+.story-buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#skip-prologue{background:transparent;color:var(--muted)}
+#skip-prologue:hover,#skip-prologue:focus-visible{color:var(--paper)}
 </style>
 </head>
 <body>
@@ -59,12 +62,12 @@
   <div class="view">
     <canvas id="stage" width="864" height="624" tabindex="0" aria-label="Трёхмерная ночная столовая. WASD для движения, мышь или стрелки влево и вправо для обзора.">Ваш браузер не поддерживает Canvas.</canvas>
     <canvas id="radar" width="180" height="130" aria-label="Мини-карта столовой"></canvas>
-    <div id="overlay">
-      <div class="card"><span class="kicker">Одна тарелка. Один выход.</span><h2 id="modal-title">Последняя щепотка</h2><p id="modal-text">Кабан ещё ест. Заверши квест, чтобы получить ключ и выбраться.</p>
-        <fieldset id="quest-picker"><legend>Выбери маршрут</legend><div class="quest-options">
+    <div id="overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-text">
+      <div class="card"><span id="story-label" class="kicker">Пролог · 1/2</span><h2 id="modal-title">Последняя щепотка</h2><p id="modal-text" aria-live="polite">В 00:07 кухонный принтер выплюнул чек на болоньезе.</p>
+        <fieldset id="quest-picker" hidden><legend>Выбери маршрут</legend><div class="quest-options">
           <label class="quest-option"><input type="radio" name="quest" value="cook" checked><span>Приготовить болоньезе</span></label>
           <label class="quest-option"><input type="radio" name="quest" value="repair"><span>Починить выход</span></label>
-        </div></fieldset><button id="start" type="button">Войти в столовую</button></div>
+        </div></fieldset><div class="story-buttons"><button id="start" type="button">Прочитать записку</button><button id="skip-prologue" type="button" hidden>Пропустить</button></div></div>
     </div>
   </div>
   <div class="controls" aria-label="Управление на сенсорном экране">
@@ -346,7 +349,7 @@ function nextTile(a,b){
 const radar=$('radar'),rctx=radar?.getContext('2d');
 const makePlayer=()=>({...entry,yaw:-Math.PI*.75,pitch:-.03});
 const makeBoar=()=>({x:table.x-.20,y:table.y-.97,yaw:Math.PI*.5});
-let player=makePlayer(),boar=makeBoar(),phase='menu',resume='calm',seasoned=false,gotKey=false,gotFuse=false,powerOn=false;
+let player=makePlayer(),boar=makeBoar(),phase='intro',resume='calm',seasoned=false,gotKey=false,gotFuse=false,powerOn=false;
 let gotPasta=false,gotSauce=false,cooked=false,served=false,distracted=false,stunUntil=0,rush=false;
 let stamina=1,sprinting=false,touchSprint=false;
 const unlocked=()=>quest==='cook'?served:powerOn;
@@ -355,17 +358,47 @@ let joy={x:0,y:0};const held=new Set();let dragging=null;
 let renderer=null;try{renderer=typeof createRenderer==='function'?createRenderer(canvas,map):null;}catch(e){console.warn('WebGL:',e);}
 if(!renderer)renderer=makeRaycast(canvas);
 const copyText=(id,text)=>{const e=$(id);if(e&&e.textContent!==text)e.textContent=text;};
-function show(title,text,button){copyText('modal-title',title);copyText('modal-text',text);copyText('start',button);$('overlay').hidden=false;}
+function show(title,text,button){
+ if(phase!=='intro')copyText('story-label',phase==='won'?'Эпилог':phase==='lost'?'Смена ещё не закрыта':'Ночная столовая');
+ copyText('modal-title',title);copyText('modal-text',text);copyText('start',button);$('overlay').hidden=false;
+}
+const prologueKey='kaban.have-read-prologue.v1';
+const prologue=[
+ ['Последний заказ','В 00:07 принтер на кухне выплюнул чек: «Болоньезе. Стол № 1». Ты уже выключил свет и хотел домой. Из пустой столовой донёсся стук вилки. За столом сидел кабан.','Прочитать записку'],
+ ['Записка под солонкой','На обороте чека: «Ключ выдаёт раздача. Подай новое блюдо или включи щиток». Ниже чужим почерком: «Одна щепотка, и он встанет. Потом беги».','Выбрать маршрут']
+];
+let prologuePage=0;
+function sawPrologue(){try{return window.sessionStorage.getItem(prologueKey)==='yes';}catch{return false;}}
+function showQuestMenu(){
+ phase='menu';$('skip-prologue').hidden=true;questPicker(true);
+ show('План побега','Выбери, как открыть раздачу. Кабан спокойно ест, пока ты не тронешь приправу.','Войти в столовую');
+ hud();
+}
+function showPrologue(){
+ questPicker(false);$('skip-prologue').hidden=false;
+ copyText('story-label','Пролог · '+(prologuePage+1)+'/'+prologue.length);
+ show(...prologue[prologuePage]);hud();
+}
+function finishPrologue(){
+ if(phase!=='intro')return;
+ try{window.sessionStorage.setItem(prologueKey,'yes');}catch{}
+ showQuestMenu();
+}
+function advancePrologue(){
+ if(phase!=='intro')return;
+ if(prologuePage+1===prologue.length)finishPrologue();else{prologuePage++;showPrologue();}
+}
 function stopTouchSprint(){touchSprint=false;window.dispatchEvent(new Event('astra-sprint-reset'));}
 function controlsOff(){held.clear();joy={x:0,y:0};dragging=null;sprinting=false;stopTouchSprint();}
 function questPicker(show){const e=$('quest-picker');if(e)e.hidden=!show;}
 function notice(text){flash=text;flashUntil=time+2.25;hud();}
 function hud(){
- const states={menu:'Тишина',calm:'Ужин',chase:'Погоня',paused:'Пауза',won:'Свобода',lost:'Пойман'};
+ const states={intro:'Пролог',menu:'Тишина',calm:'Ужин',chase:'Погоня',paused:'Пауза',won:'Свобода',lost:'Пойман'};
  const phaseTitle=phase==='chase'&&rush?'Кабан ускорился':states[phase];
  const act='E или «Действие»: ';
  const nearTable=gap(player,table)<1.56, nearExit=gap(player,exit)<.96;
  let goal='Подойди к столу с пастой.';
+ if(phase==='intro')goal='00:07. Столовая закрыта. В зале кто-то ужинает.';
  if(phase==='menu')goal='Выбери задание. Погоня начнётся только после приправы.';
  if(phase==='calm'&&nearTable)goal=act+'подсыпать приправу.';
  if(phase==='chase'){
@@ -397,7 +430,7 @@ function pause(){
  else if(phase==='paused'){phase=resume;controlsOff();stamp=null;$('overlay').hidden=true;}
  hud();
 }
-function end(won){phase=won?'won':'lost';controlsOff();questPicker(true);try{if(document.pointerLockElement===canvas)document.exitPointerLock();}catch{}show(won?'Ты выбрался!':'Кабан догнал',won?'За дверью снова тихо.':'Используй мини-карту и береги рывок для длинного коридора.','Играть снова');hud();}
+function end(won){phase=won?'won':'lost';controlsOff();questPicker(true);try{if(document.pointerLockElement===canvas)document.exitPointerLock();}catch{}show(won?'Ты выбрался!':'Кабан догнал',won?(quest==='cook'?'Из зала снова донёсся стук вилки. Принтер выплюнул ещё один чек: «Заказ принят». Ты уже был по ту сторону двери.':'Когда включился свет над выходом, принтер напечатал последнее: «Смена закрыта». На этот раз дверь поддалась.'):'Стук вилки стих. Смена ещё не закрыта. Следи за мини-картой и береги рывок.','Играть снова');hud();}
 function action(){
  if(phase==='calm'){
   if(gap(player,table)>=1.56){notice('Приправа на столе. Подойди ближе.');return;}
@@ -470,7 +503,7 @@ function drawRadar(){
  rctx.save();rctx.translate(player.x*sx,player.y*sy);rctx.rotate(player.yaw);rctx.beginPath();rctx.moveTo(sx*.58,0);rctx.lineTo(-sx*.37,sy*.28);rctx.lineTo(-sx*.37,-sy*.28);rctx.closePath();rctx.fillStyle='#fff9de';rctx.fill();rctx.restore();
 }
 const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','ShiftLeft','ShiftRight']);
-addEventListener('keydown',e=>{if(gameKeys.has(e.code)){if(phase==='calm'||phase==='chase'){held.add(e.code);e.preventDefault();}}else if(!e.repeat&&e.code==='KeyE'){action();e.preventDefault();}else if(!e.repeat&&(e.code==='Escape'||e.code==='KeyP')){pause();e.preventDefault();}});
+addEventListener('keydown',e=>{if(gameKeys.has(e.code)){if(phase==='calm'||phase==='chase'){held.add(e.code);e.preventDefault();}}else if(!e.repeat&&e.code==='KeyE'){if(phase==='intro')advancePrologue();else action();e.preventDefault();}else if(!e.repeat&&(e.code==='Escape'||e.code==='KeyP')){if(phase==='intro'&&e.code==='Escape')finishPrologue();else pause();e.preventDefault();}});
 addEventListener('keyup',e=>held.delete(e.code));
 addEventListener('blur',()=>{controlsOff();if(phase==='calm'||phase==='chase')pause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(phase==='calm'||phase==='chase'))pause();});
@@ -481,9 +514,10 @@ canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||(phase!=='
 canvas.addEventListener('pointermove',e=>{if(document.pointerLockElement!==canvas&&dragging===e.pointerId)look(e.movementX||0,e.movementY||0);});
 for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(dragging===e.pointerId)dragging=null;});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas)look(e.movementX,e.movementY);});
-$('start').addEventListener('click',()=>{if(!renderer)return;if(phase==='paused')pause();else begin();});
+$('start').addEventListener('click',()=>{if(!renderer)return;if(phase==='intro')advancePrologue();else if(phase==='paused')pause();else begin();});
+$('skip-prologue').addEventListener('click',finishPrologue);
 $('pause').addEventListener('click',pause);$('action').addEventListener('click',action);
-function loop(now){const dt=stamp===null?0:Math.min(.035,(now-stamp)/1000);stamp=now;step(dt);renderer.draw({player,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,seasoned,gotKey,gotFuse,powerOn,gotPasta,gotSauce,cooked,served,showKey:unlocked(),exitReady:unlocked()&&gotKey,distracted,run,rush,time:time+(phase==='menu'?now/1000:0),pepper});drawRadar();requestAnimationFrame(loop);}
+function loop(now){const dt=stamp===null?0:Math.min(.035,(now-stamp)/1000);stamp=now;step(dt);renderer.draw({player,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,seasoned,gotKey,gotFuse,powerOn,gotPasta,gotSauce,cooked,served,showKey:unlocked(),exitReady:unlocked()&&gotKey,distracted,run,rush,time:time+((phase==='menu'||phase==='intro')?now/1000:0),pepper});drawRadar();requestAnimationFrame(loop);}
 function makeRaycast(target){
  let g;try{g=target.getContext('2d');}catch{return null;}if(!g)return null;
  const dw=target.width,dh=target.height,columns=160,depth=new Float32Array(columns);
@@ -519,7 +553,7 @@ function makeRaycast(target){
  }
  return {draw};
 }
-if(renderer){hud();requestAnimationFrame(loop);}else{questPicker(false);hud();show('Нет 3D-режима','Открой этот файл в браузере с Canvas или WebGL.','Недоступно');$('start').disabled=true;}
+if(renderer){if(sawPrologue())showQuestMenu();else showPrologue();requestAnimationFrame(loop);}else{$('skip-prologue').hidden=true;questPicker(false);hud();show('Нет 3D-режима','Открой этот файл в браузере с Canvas или WebGL.','Недоступно');$('start').disabled=true;}
 })();
 
 </script>
