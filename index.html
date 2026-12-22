@@ -63,6 +63,9 @@ main:has(#boar-scare:not([hidden])) :is(.controls,#pause){visibility:hidden}
 #scare-skip{position:absolute;top:6px;right:6px;background:#1f1611e8;z-index:1;touch-action:manipulation}
 #scare-title{position:absolute;inset:auto 0 0;margin:0;padding:5px 7px;background:#100b08db;color:#ffdfaf;font:700 clamp(1rem,4vw,1.8rem)/1.1 Georgia,serif;text-align:center;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#scare-art{animation:none}}
+#boar-scare.scare-3d{background:radial-gradient(ellipse at 50% 43%,transparent 35%,#0a05043d 72%,#060304a8 100%)}
+#boar-scare.scare-3d #scare-art{display:none}
+main:has(#boar-scare:not([hidden])) :is(.hud,#radar){visibility:hidden}
 </style>
 </head>
 <body>
@@ -320,7 +323,98 @@ function createRenderer(canvas, map) {
   const closed=makeDoor(false),ready=makeDoor(true);
   const spark=mesh(()=>box(0,0,0,.027,.027,.027,0xff8750));
   function paint(m,x=0,y=0,z=0,yaw=0){gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);for(let i=0;i<a.length;i++){gl.enableVertexAttribArray(a[i]);gl.vertexAttribPointer(a[i],3,gl.FLOAT,false,36,i*12);}gl.uniform3f(u.offset,x,y,z);gl.uniform2f(u.turn,Math.cos(yaw),Math.sin(yaw));gl.drawArrays(gl.TRIANGLES,0,m.count);}
-  return {draw({player,floor=0,floorMap=map,stair,cinemaGlance=0,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,gotKey,gotFuse=false,powerOn=false,gotPasta=false,gotSauce=false,cooked=false,served=false,showKey=false,exitReady=false,distracted=false,rush=false,time=0,pepper=0,seasoned=false}){
+  // This close-up is geometry on the same depth-tested WebGL stage.
+  const unit=(p)=>{const d=Math.hypot(...p)||1;return p.map(v=>v/d);};
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+  const rgb=hex=>[(hex>>16)/255,(hex>>8&255)/255,(hex&255)/255];
+  function wedge(points,hex){
+    const [a,b,c]=points,back=points.map(p=>[p[0]-.055,p[1],p[2]]),color=rgb(hex);
+    function tri(p,q,r){const normal=unit(cross(sub(q,p),sub(r,p)));for(const v of [p,q,r])data.push(...v,...normal,...color);}
+    tri(a,b,c);tri(back[0],back[2],back[1]);
+    for(let i=0;i<3;i++){const j=(i+1)%3;tri(points[i],back[i],points[j]);tri(points[j],back[i],back[j]);}
+  }
+  function tapered(points,radii,hex){
+    const color=rgb(hex);
+    const rings=points.map((p,i)=>{
+      const tangent=unit(sub(points[Math.min(i+1,points.length-1)],points[Math.max(0,i-1)]));
+      const a=unit(cross(tangent,Math.abs(tangent[2])>.93?[1,0,0]:[0,0,1]));
+      const b=unit(cross(tangent,a));
+      return Array.from({length:7},(_,j)=>{const angle=j*Math.PI*2/7,n=a.map((v,k)=>v*Math.cos(angle)+b[k]*Math.sin(angle));return [...p.map((v,k)=>v+radii[i]*n[k]),...n,...color];});
+    });
+    for(let i=0;i<rings.length-1;i++)for(let j=0;j<7;j++){
+      const k=(j+1)%7, A=rings[i][j],B=rings[i+1][j],C=rings[i+1][k],D=rings[i][k];
+      data.push(...A,...B,...C,...A,...C,...D);
+    }
+  }
+  const scareHead=mesh(()=>{
+    ball(-.24,.31,0,.68,.78,1.02,0x211c23);
+    ball(-.13,.77,0,.69,.66,.82,0x523638);
+    ball(.08,.824,0,.47,.52,.70,0x664347);
+    ball(.19,.62,0,.48,.39,.62,0x4c3033);
+    ball(.38,.671,0,.39,.248,.42,0x905648);
+    ball(.535,.665,0,.097,.192,.33,0xa26759);
+    for(const z of [-1,1]){
+      ball(.581,.674,z*.083,.028,.061,.092,0x231518);
+      ball(.206,.845,z*.232,.224,.128,.203,0x221b24);
+      ball(.309,.853,z*.225,.043,.063,.071,0xf0994b);
+      ball(.334,.853,z*.222,.016,.045,.019,0x160e11);
+      ball(.343,.866,z*.237,.012,.014,.014,0xffdf83);
+      box(.214,.907,z*.239,.223,.060,.23,0x493038,-z*.32);
+      wedge([[.008,1.008,z*.278],[-.021,1.308,z*.474],[.071,.951,z*.408]],0x684343);
+      wedge([[.016,1.015,z*.324],[.004,1.245,z*.442],[.049,.996,z*.395]],0x966053);
+    }
+    for(let i=0;i<9;i++){
+      const z=(i-4)*.058,y=.997+.055*Math.cos(i*.65);
+      tapered([[-.164,y,z],[-.196,y+.10,z*1.10],[-.26,y+.154,z*1.16]],[.045,.025,.004],i%2?0x372733:0x493241);
+    }
+  });
+  const scareJaw=mesh(()=>{
+    ball(.227,.50,0,.49,.20,.51,0x342126);
+    ball(.34,.532,0,.355,.069,.378,0x150e14);
+    for(const s of [-1,1]){
+      tapered([[.326,.50,s*.218],[.38,.496,s*.31],[.427,.555,s*.355],[.43,.666,s*.368]], [.070,.060,.039,.005],0xe9ce9d);
+      for(let j=0;j<3;j++)ball(.444-j*.042,.54,s*(.064+j*.053),.057,.069,.043,0xbea58a);
+    }
+  });
+  const scareFloor=mesh(()=>{
+    box(.9,-.055,0,4,.10,4,0x211a23);
+    for(let i=0;i<4;i++)box(.18+i*.56,.002,0,.012,.007,3.8,0x3e3036);
+    ball(1.10,.010,0,.90,.014,1.08,0x0e0a12);
+  });
+  function drawScare(seconds,reduced){
+    if(gl.isContextLost())return false;
+    const dpr=Math.min(1.5,globalThis.devicePixelRatio||1);
+    const w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    const q=reduced?1:Math.max(0,Math.min(1,(seconds-.145)/.233));
+    const strike=q*q*(3-2*q);
+    const settle=reduced?1:Math.max(0,Math.min(1,(seconds-.378)/.42));
+    const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+    const fall=reduced?0:smooth((seconds-.435)/.455);
+    const mouth=reduced?0:smooth((seconds-.12)/.12)*(1-smooth((seconds-.297)/.128));
+    const depth=2.36-1.27*strike+.095*settle+.24*fall;
+    const after=reduced?0:Math.max(0,seconds-.378);
+    const drift=reduced?0:Math.sin(after*20)*Math.exp(-after*7)*.036;
+    const yaw=-.10*fall+drift*.7,pitch=.41*fall,roll=-1.05*fall;
+    const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+    const cr=Math.cos(roll),sr=Math.sin(roll);
+    const side=[-sy,0,cy],up=[-cy*sp,cp,-sy*sp];
+    gl.useProgram(program);gl.viewport(0,0,w,h);gl.clearColor(.025,.013,.022,1);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniform3f(u.eye,-.15*fall,.754-.54*fall,-.21*fall);
+    gl.uniform3f(u.front,cy*cp,sp,sy*cp);
+    gl.uniform3f(u.side,...side.map((n,i)=>n*cr+up[i]*sr));
+    gl.uniform3f(u.up,...up.map((n,i)=>n*cr-side[i]*sr));
+    gl.uniform1f(u.aspect,w/h);gl.uniform1f(u.threat,1.15);
+    paint(scareFloor);
+    const face=Math.PI+drift;
+    paint(scareHead,depth,drift,drift*.75,face);
+    paint(scareJaw,depth,drift-.125*mouth,drift*.75,face);
+    gl.clearColor(.043,.029,.041,1);
+    return true;
+  }
+  return {drawScare,draw({player,floor=0,floorMap=map,stair,cinemaGlance=0,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,gotKey,gotFuse=false,powerOn=false,gotPasta=false,gotSauce=false,cooked=false,served=false,showKey=false,exitReady=false,distracted=false,rush=false,time=0,pepper=0,seasoned=false}){
     const dpr=Math.min(1.5,globalThis.devicePixelRatio||1),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     const yaw=player.yaw||0,pitch=player.pitch||0,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
@@ -516,6 +610,7 @@ function pause(){
 const scare=$('boar-scare'), scareSkip=$('scare-skip'), scareSound=$('scare-sound');
 const AudioCtor=window.AudioContext||window.webkitAudioContext;
 let scareAudio=null,scareGain=null,scareToneTimer=0,scareEndTimer=0,scareEnabled=false;
+let scareStartedAt=null,scareReduced=false;
 try{scareEnabled=localStorage.getItem('kaban.scare-sound')==='on';}catch{}
 function syncScareSound(){
  scareSound.setAttribute('aria-pressed',String(scareEnabled));
@@ -532,7 +627,7 @@ function stopScareTone(){
  try{gain.gain.cancelScheduledValues(scareAudio.currentTime);gain.gain.setTargetAtTime(0,scareAudio.currentTime,.01);}catch{}
 }
 function playScareTone(){
- if(!scareEnabled||scareAudio?.state!=='running')return;
+ if(document.hidden||!scareEnabled||scareAudio?.state!=='running')return;
  try{
   const t=scareAudio.currentTime, gain=scareAudio.createGain(), voice=scareAudio.createOscillator();
   scareGain=gain;gain.connect(scareAudio.destination);voice.connect(gain);voice.type='triangle';
@@ -553,10 +648,11 @@ addEventListener('keydown',e=>{
  unlockScareSound();
 },{capture:true});
 scareSkip.addEventListener('click',finishScare);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!scare.hidden)finishScare();});
 function finishScare(){
  if(scare.hidden)return;
- clearTimeout(scareToneTimer);clearTimeout(scareEndTimer);stopScareTone();scare.hidden=true;
- showOutcome(false);$('start').focus({preventScroll:true});
+ clearTimeout(scareToneTimer);clearTimeout(scareEndTimer);stopScareTone();scare.hidden=true;scareStartedAt=null;scare.classList.remove('scare-3d');
+ showOutcome(false);if(!document.hidden)$('start').focus({preventScroll:true});
 }
 function showOutcome(won){questPicker(true);show(won?'Ты выбрался!':'Кабан догнал',won?(quest==='cook'?'Из зала снова донёсся стук вилки. Принтер выплюнул ещё один чек: «Заказ принят». Ты уже был по ту сторону двери.':'Когда включился свет над выходом, принтер напечатал последнее: «Смена закрыта». На этот раз дверь поддалась.'):'Стук вилки стих. Смена ещё не закрыта. Следи за мини-картой и береги рывок.','Играть снова');hud();}
 function end(won){
@@ -564,9 +660,11 @@ function end(won){
  phase=won?'won':'lost';controlsOff();
  try{if(document.pointerLockElement===canvas)document.exitPointerLock();}catch{}
  if(won){showOutcome(true);return;}
- questPicker(false);$('overlay').hidden=true;scare.hidden=false;hud();scareSkip.focus({preventScroll:true});
- const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- if(!reduced)scareToneTimer=setTimeout(playScareTone,175);
+ questPicker(false);$('overlay').hidden=true;scareStartedAt=null;
+ scareReduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ scare.classList.toggle('scare-3d',typeof renderer?.drawScare==='function');
+ scare.hidden=false;hud();scareSkip.focus({preventScroll:true});
+ if(!scareReduced)scareToneTimer=setTimeout(playScareTone,175);
  scareEndTimer=setTimeout(finishScare,1350);
 }
 function action(){
@@ -669,11 +767,11 @@ canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||(phase!=='
 canvas.addEventListener('pointermove',e=>{if(document.pointerLockElement!==canvas&&dragging===e.pointerId)look(e.movementX||0,e.movementY||0);});
 for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(dragging===e.pointerId)dragging=null;});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas)look(e.movementX,e.movementY);});
-$('start').addEventListener('click',()=>{if(!renderer)return;if(phase==='intro')advancePrologue();else if(phase==='paused')pause();else begin();});
+$('start').addEventListener('click',()=>{if(!renderer||!scare.hidden)return;if(phase==='intro')advancePrologue();else if(phase==='paused')pause();else if(phase==='menu'||phase==='won'||phase==='lost')begin();});
 $('skip-prologue').addEventListener('click',finishPrologue);
 $('cutscene-skip').addEventListener('click',finishPrologue);
 $('pause').addEventListener('click',pause);$('action').addEventListener('click',action);
-function loop(now){const dt=stamp===null?0:Math.min(.035,(now-stamp)/1000);stamp=now;step(dt);const camera=cinematicPlayer(now);renderer.draw({player:camera,floor,floorMap:map,stair:stairs[floor],cinemaGlance,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,seasoned,gotKey,gotFuse,powerOn,gotPasta,gotSauce,cooked,served,showKey:unlocked(),exitReady:unlocked()&&gotKey,distracted,run,rush,time:time+((phase==='menu'||phase==='intro'||phase==='cutscene')?now/1000:0),pepper});if(phase!=='cutscene')drawRadar();requestAnimationFrame(loop);}
+function loop(now){const dt=stamp===null?0:Math.min(.035,(now-stamp)/1000);stamp=now;step(dt);if(!scare.hidden&&typeof renderer.drawScare==='function'){if(scareStartedAt===null)scareStartedAt=now;if(scare.classList.contains('scare-3d')&&renderer.drawScare((now-scareStartedAt)/1000,scareReduced)===false)scare.classList.remove('scare-3d');requestAnimationFrame(loop);return;}const camera=cinematicPlayer(now);renderer.draw({player:camera,floor,floorMap:map,stair:stairs[floor],cinemaGlance,boar,table,key,exit,fuse,power,pasta,sauce,stove,serve,quest,phase,seasoned,gotKey,gotFuse,powerOn,gotPasta,gotSauce,cooked,served,showKey:unlocked(),exitReady:unlocked()&&gotKey,distracted,run,rush,time:time+((phase==='menu'||phase==='intro'||phase==='cutscene')?now/1000:0),pepper});if(phase!=='cutscene')drawRadar();requestAnimationFrame(loop);}
 function makeRaycast(target){
  let g;try{g=target.getContext('2d');}catch{return null;}if(!g)return null;
  const dw=target.width,dh=target.height,columns=160,depth=new Float32Array(columns);
