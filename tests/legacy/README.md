@@ -1,0 +1,1 @@
+This regression exercised the old standalone HTML game. The last source version it tested is Git commit 8dcc85e5. The current website is a Unity-generated WebAssembly player, not that HTML implementation; gameplay tests now run against the Unity C# project via KabanGameplayChecks.RunBatch. This file is retained for historical reference only.
