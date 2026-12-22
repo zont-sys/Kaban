@@ -76,6 +76,27 @@ main:has(#boar-scare:not([hidden])) :is(.hud,#radar){visibility:hidden}
 .raycast-layer{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain}
 .run-meta{min-width:0;justify-self:end;text-align:right}
 #run-clock{display:block;color:var(--gold);font-size:.77rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap;overflow-wrap:normal}
+/* Controls live in the current menu, never in the play/pause state machine. */
+#settings-open{color:var(--paper);background:#30362a}
+#overlay .card.settings-open>:not(#settings-panel){display:none!important}
+main:has(.card.settings-open) :is(#pause,.controls){visibility:hidden}
+#settings-panel{text-align:left}
+.settings-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#settings-panel h2{font-size:clamp(1.35rem,4vw,2rem);line-height:1.04;margin:2px 0 7px}
+#settings-panel :is(button,input,summary):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#settings-panel button,#settings-panel summary{touch-action:manipulation}
+.settings-sliders,.settings-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
+.settings-sliders{margin:8px 0 3px;padding:8px 0 2px;border-block:1px solid var(--line)}
+.settings-slider{display:flex;flex-wrap:wrap;align-content:center;justify-content:space-between;align-items:center;gap:2px 4px;min-width:0;font-size:.81rem}
+.settings-slider output{color:var(--gold);font-variant-numeric:tabular-nums}
+.settings-slider input{flex:1 0 100%;min-width:0;width:100%;height:34px;margin:0;accent-color:var(--gold);touch-action:pan-y}
+.settings-checks label{display:flex;align-items:center;gap:6px;min-height:44px;font-size:.8rem;cursor:pointer}
+.settings-checks input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--gold)}
+.settings-checks .settings-lock{grid-column:1/-1}
+.settings-help{border-block-start:1px solid var(--line);font-size:.77rem}
+.settings-help summary{display:list-item;padding:12px 0;cursor:pointer;color:var(--gold);min-height:44px}
+#settings-panel .settings-help p{margin:0 0 8px;max-width:none;line-height:1.35}
+@media(min-width:421px){.settings-checks{gap:0 10px}}
 </style>
 </head>
 <body>
@@ -110,7 +131,11 @@ main:has(#boar-scare:not([hidden])) :is(.hud,#radar){visibility:hidden}
           <radialGradient id="scare-fur"><stop stop-color="#764234"/><stop offset=".8" stop-color="#302019"/><stop offset="1" stop-color="#151111"/></radialGradient>
           <radialGradient id="scare-snout"><stop stop-color="#b27662"/><stop offset="1" stop-color="#5e3328"/></radialGradient>
         </defs>
-        <path d="M22 238Q37 193 73 184L111 172 249 172 287 184Q323 193 338 238Z" fill="#1c1917"/>
+        <path d="M13 238Q29 192 70 181L110 161 250 161 290 181Q331 192 347 238Z" fill="#762842" stroke="#311523" stroke-width="2"/>
+        <path d="M100 169L74 190l48 10-19 13 54 25h23Zm160 0 26 21-48 10 19 13-54 25h-23Z" fill="#a05269"/>
+        <path d="M102 177l30 17 42 44h-17l-54-25 19-13-35-9Zm156 0-30 17-42 44h17l54-25-19-13 35-9Z" fill="#4a182d"/>
+        <path d="m52 216 12-10 8 4 9-5 15 11-2 4H53Z" fill="#f3cf9f"/>
+        <path d="M48 216h53v6H49Z" fill="#522035"/>
         <path d="M91 80Q68 49 76 8L125 41Q147 34 160 25L169 34 182 18 190 35 205 25 218 39 236 42 288 8Q296 49 269 80Q285 118 264 166Q250 200 212 220Q181 234 147 220Q110 200 96 166Q75 118 91 80Z" fill="url(#scare-fur)" stroke="#674134" stroke-width="3"/>
         <path d="M87 27L113 48l-15 17ZM274 27l-26 21 15 17Z" fill="#a25a45" opacity=".55"/>
         <path d="M99 100l21-19 35 8-7 12-27-4ZM261 100l-21-19-35 8 7 12 27-4Z" fill="#160d0c"/>
@@ -131,7 +156,23 @@ main:has(#boar-scare:not([hidden])) :is(.hud,#radar){visibility:hidden}
         <fieldset id="quest-picker" hidden><legend>Выбери маршрут</legend><div class="quest-options">
           <label class="quest-option"><input type="radio" name="quest" value="cook" checked><span>Приготовить болоньезе</span></label>
           <label class="quest-option"><input type="radio" name="quest" value="repair"><span>Починить выход</span></label>
-        </div></fieldset><div class="story-buttons"><button id="scare-sound" type="button" aria-label="Звук скримера" aria-pressed="false" title="Включить звук скримера">♪</button><button id="start" type="button">Смотреть пролог</button><button id="skip-prologue" type="button" hidden>Пропустить</button></div></div>
+        </div></fieldset><div class="story-buttons"><button id="scare-sound" type="button" aria-label="Звук скримера" aria-pressed="false" title="Включить звук скримера">♪</button><button id="start" type="button">Смотреть пролог</button><button id="skip-prologue" type="button" hidden>Пропустить</button><button id="settings-open" type="button" aria-controls="settings-panel" aria-expanded="false">Настройки</button></div>
+        <section id="settings-panel" hidden>
+          <div class="settings-head"><div><span class="kicker">Ночная столовая</span><h2 id="settings-title" tabindex="-1">Управление</h2></div><button id="settings-back" type="button">← Назад</button></div>
+          <div class="settings-sliders">
+            <label class="settings-slider" for="mouse-sens">Мышь <output for="mouse-sens" id="mouse-value">100%</output><input id="mouse-sens" type="range" min="50" max="200" step="5" value="100" aria-label="Чувствительность мыши"></label>
+            <label class="settings-slider" for="touch-sens">Свайп <output for="touch-sens" id="touch-value">100%</output><input id="touch-sens" type="range" min="50" max="200" step="5" value="100" aria-label="Чувствительность свайпа"></label>
+          </div>
+          <div class="settings-checks">
+            <label><input id="invert-look" type="checkbox">Инверсия по вертикали</label>
+            <label><input id="settings-sound" type="checkbox">Звук скримера</label>
+            <label class="settings-lock"><input id="click-lock" type="checkbox">Захватывать курсор левым кликом</label>
+          </div>
+          <details class="settings-help"><summary>Как играть</summary>
+            <p><strong>На компьютере:</strong> WASD — ходить, Shift — бежать, E — действие. Для обзора зажми правую кнопку мыши. С захватом курсора достаточно левого клика по игре; Esc — пауза.</p>
+            <p><strong>На телефоне:</strong> двигайся левым стиком, правым большим пальцем веди по сцене для обзора. «Бег» переключается одним касанием; «Действие» подбирает предмет или ведёт по лестнице.</p>
+          </details>
+        </section></div>
     </div>
   </div>
   <div class="controls" aria-label="Управление на сенсорном экране">
@@ -142,7 +183,7 @@ main:has(#boar-scare:not([hidden])) :is(.hud,#radar){visibility:hidden}
       <button id="sprint" type="button" aria-label="Бег" aria-pressed="false">Бег</button>
     </div>
   </div>
-  <p class="hint"><span class="hint-keys">WASD · мышь / ← → · Shift бег · E действие · Esc пауза</span><span class="hint-touch">Джойстик — шаг · свайп справа — обзор · «Бег» — вкл./выкл.</span></p>
+  <p class="hint"><span class="hint-keys">WASD · ПКМ + мышь / ← → обзор · Shift бег · E действие · Esc пауза</span><span class="hint-touch">Джойстик — шаг · свайп справа — обзор · «Бег» — вкл./выкл.</span></p>
 </main>
 <script>
 (() => {
@@ -195,7 +236,7 @@ main:has(#boar-scare:not([hidden])) :is(.hud,#radar){visibility:hidden}
       const dy = e.clientY - look.y;
       look.x = e.clientX;
       look.y = e.clientY;
-      event('astra-look', { dx, dy });
+      event('astra-look', { dx, dy, source:e.pointerType==='mouse'?'mouse':'touch' });
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       surface.addEventListener(type, e => { if (look && look.id === e.pointerId) look = null; });
@@ -296,8 +337,48 @@ function createRenderer(canvas, map) {
     box(.20,1.10,.35,.57,.34,.062,0x68d4de);
     for(let i=0;i<3;i++)box(.047+i*.145,1.015+i*.065,.35,.148,.052,.08,0x153a44);
   });
+  const unit=(p)=>{const d=Math.hypot(...p)||1;return p.map(v=>v/d);};
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+  const rgb=hex=>[(hex>>16)/255,(hex>>8&255)/255,(hex&255)/255];
+  // Cut the same burgundy jacket for the chef and his close-up. Local +X is the chest.
+  function jacket(scale=1,dx=0,dy=0){
+    const cuts=[[.083,.165,.203,-.228],[.202,.170,.204,-.252],[.376,.178,.239,-.266],
+      [.475,.163,.255,-.221],[.535,.148,.207,-.170],[.550,.110,.149,-.089]];
+    const rings=cuts.map(([y,f,w,b])=>[[f,y,-.55*w],[f,y,.55*w],[f-.060,y,.88*w],[.015,y,w],
+      [b+.062,y,.82*w],[b,y,.42*w],[b,y,-.42*w],[b+.062,y,-.82*w],[.015,y,-w],[f-.060,y,-.88*w]]);
+    const place=([x,y,z])=>[x*scale+dx,y*scale+dy,z*scale];
+    function patch(points,hex,n){
+      const color=rgb(hex);
+      for(let j=1;j<points.length-1;j++)for(const p of [points[0],points[j],points[j+1]])data.push(...place(p),...n,...color);
+    }
+    const hues=[0x77233d,0x73223c,0x6a233a,0x66223a,0x571e33,0x581d32,0x622039,0x68233c,0x72243e,0x78243f];
+    for(let i=0;i<rings.length-1;i++)for(let j=0;j<hues.length;j++){
+      const n=(j+1)%hues.length,A=rings[i][j],B=rings[i][n],C=rings[i+1][n],D=rings[i+1][j];
+      const normal=unit(cross(sub(D,A),sub(B,A)));
+      patch([A,B,C,D],i===0?0x622139:hues[j],normal);
+    }
+    patch(rings.at(-1),0x6f2940,[0,1,0]);
+    const front=(points,hex,layer=0)=>patch(points.map(([z,y])=>[.187-.13*Math.max(0,Math.abs(z)-.081)-.12*Math.max(0,y-.48)+layer,y,z]),hex,[1,0,0]);
+    const piece=(draw,x,y,z,w,h,d,hex)=>draw(dx+x*scale,dy+y*scale,z*scale,w*scale,h*scale,d*scale,hex);
+    front([[-.103,.532],[.103,.532],[0,.310]],0xddc4ab);
+    front([[-.024,.514],[.024,.514],[.015,.477],[.024,.389],[0,.361],[-.024,.389],[-.015,.477]],0x26202e,.004);
+    for(const z of [-1,1]){
+      const facing=pts=>pts.map(([x,y])=>[x*z,y]);
+      front(facing([[.076,.542],[.175,.478],[.115,.449]]),0xa35b70,.009);
+      front(facing([[.076,.542],[.115,.449],[.149,.429],[.006,.309],[.048,.441]]),0x4a192c,.010);
+      front(facing([[.108,.447],[.149,.429],[.013,.315]]),0x88405a,.012);
+      piece(ball,-.030,.349,z*.241,.228,.370,.140,0x69223b);
+      piece(box,.013,.162,z*.248,.121,.037,.089,0xc0a891);
+      piece(ball,.039,.127,z*.244,.107,.068,.090,0x563732);
+      front(facing([[.088,.246],[.185,.259],[.184,.239],[.086,.226]]),0x542035,.007);
+    }
+    front([[-.190,.383],[-.171,.409],[-.146,.398],[-.130,.410],[-.099,.384]],0xffd69d,.010);
+    front([[-.194,.385],[-.096,.387],[-.101,.371],[-.189,.370]],0x4e1b31,.014);
+    for(const y of [.277,.208,.139])piece(ball,.192,y,0,.025,.025,.031,0xc79a54);
+  }
   const chef=mesh(()=>{
-    ball(-.056,.29,0,.49,.55,.47,0x624349);box(-.047,.25,0,.38,.35,.36,0x95745f);
+    jacket();
     ball(.05,.62,0,.45,.34,.43,0x84584f);ball(.224,.558,0,.24,.15,.25,0xbb746a);
     for(const z of [-.155,.155]){
       box(.005,.805,z,.12,.17,.095,0x6a4344,z<0?-.3:.3);
@@ -365,10 +446,6 @@ function createRenderer(canvas, map) {
   const spark=mesh(()=>box(0,0,0,.027,.027,.027,0xff8750));
   function paint(m,x=0,y=0,z=0,yaw=0){gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);for(let i=0;i<a.length;i++){gl.enableVertexAttribArray(a[i]);gl.vertexAttribPointer(a[i],3,gl.FLOAT,false,36,i*12);}gl.uniform3f(u.offset,x,y,z);gl.uniform2f(u.turn,Math.cos(yaw),Math.sin(yaw));gl.drawArrays(gl.TRIANGLES,0,m.count);}
   // This close-up is geometry on the same depth-tested WebGL stage.
-  const unit=(p)=>{const d=Math.hypot(...p)||1;return p.map(v=>v/d);};
-  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-  const sub=(a,b)=>a.map((v,i)=>v-b[i]);
-  const rgb=hex=>[(hex>>16)/255,(hex>>8&255)/255,(hex&255)/255];
   function wedge(points,hex){
     const [a,b,c]=points,back=points.map(p=>[p[0]-.055,p[1],p[2]]),color=rgb(hex);
     function tri(p,q,r){const normal=unit(cross(sub(q,p),sub(r,p)));for(const v of [p,q,r])data.push(...v,...normal,...color);}
@@ -402,7 +479,7 @@ function createRenderer(canvas, map) {
       const c=[.39*shade,.335*shade,.28*shade];
       for(const q of [A,B,C,A,C,D])data.push(...q,...normal,...c);
     }
-    ball(-.38,.36,0,.81,.81,1.05,0x35312f);
+    jacket(1.63,-.25,-.065);
     ball(.565,.648,0,.105,.174,.339,0x77655a);
     for(const z of [-1,1]){
       ball(.606,.655,z*.084,.024,.064,.071,0x161414);
@@ -737,6 +814,7 @@ let scareAudio=null,scareGain=null,scareToneTimer=0,scareEndTimer=0,scareEnabled
 let scareStartedAt=null,scareReduced=false;
 try{scareEnabled=localStorage.getItem('kaban.scare-sound')==='on';}catch{}
 function syncScareSound(){
+ $('settings-sound').checked=scareEnabled;
  scareSound.setAttribute('aria-pressed',String(scareEnabled));
  scareSound.textContent=scareEnabled?'♪':'♪×';
  scareSound.title=scareEnabled?'Выключить звук скримера':'Включить звук скримера';
@@ -769,6 +847,46 @@ scareSound.addEventListener('click',()=>{
  scareEnabled=!scareEnabled;syncScareSound();
  try{localStorage.setItem('kaban.scare-sound',scareEnabled?'on':'off');}catch{}
  if(scareEnabled)unlockScareSound();else stopScareTone();
+});
+// The controls panel shares the original sound setting and does not change run state.
+const controlKey='kaban.controls.v1',prefs={mouse:100,touch:100,invert:false,clickLock:true};
+try{
+ const saved=JSON.parse(localStorage.getItem(controlKey));
+ if(saved){for(const k of ['mouse','touch'])if(Number.isFinite(saved[k]))prefs[k]=Math.round(clamp(saved[k],50,200)/5)*5;
+  for(const k of ['invert','clickLock'])if(typeof saved[k]==='boolean')prefs[k]=saved[k];}
+}catch{}
+const saveControls=()=>{try{localStorage.setItem(controlKey,JSON.stringify(prefs));}catch{}};
+for(const kind of ['mouse','touch']){
+ const range=$(kind+'-sens'),value=$(kind+'-value');
+ function update(){range.value=prefs[kind];value.value=range.value+'%';range.setAttribute('aria-valuetext',value.value);}
+ range.addEventListener('input',()=>{prefs[kind]=Number(range.value);update();saveControls();});update();
+}
+for(const [id,k] of [['invert-look','invert'],['click-lock','clickLock']]){
+ const box=$(id);box.checked=prefs[k];box.addEventListener('change',()=>{prefs[k]=box.checked;saveControls();});
+}
+$('settings-sound').disabled=scareSound.disabled;
+$('settings-sound').addEventListener('change',()=>{if(!scareSound.disabled)scareSound.click();});
+const settingsPanel=$('settings-panel'),menuOverlay=$('overlay'),settingsOpen=$('settings-open');
+let oldMenuScroll=0;
+function settingsView(open){
+ if(open&&(graphicsLost||menuOverlay.hidden))return;
+ if(open)oldMenuScroll=menuOverlay.scrollTop;
+ settingsPanel.hidden=!open;settingsPanel.parentElement.classList.toggle('settings-open',open);
+ settingsOpen.setAttribute('aria-expanded',String(open));
+ menuOverlay.setAttribute('aria-labelledby',open?'settings-title':'modal-title');
+ if(open){menuOverlay.removeAttribute('aria-describedby');menuOverlay.scrollTop=0;$('settings-title').focus({preventScroll:true});}
+ else{menuOverlay.setAttribute('aria-describedby','modal-text');menuOverlay.scrollTop=oldMenuScroll;settingsOpen.focus({preventScroll:true});}
+}
+settingsOpen.addEventListener('click',()=>settingsView(true));$('settings-back').addEventListener('click',()=>settingsView(false));
+settingsPanel.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.preventDefault();settingsView(false);}
+ else if(e.key==='Tab'){
+  const first=$('settings-back'),last=settingsPanel.querySelector('summary');
+  if(e.shiftKey&&(e.target===first||e.target===$('settings-title'))){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus();}
+ }
+ // Let native arrow keys adjust range inputs without also steering the player.
+ e.stopPropagation();
 });
 addEventListener('pointerdown',unlockScareSound,{capture:true});
 addEventListener('keydown',e=>{
@@ -831,7 +949,9 @@ function action(){
   else notice(unlocked()?'Заперто. Ищи жёлтый ключ.':'Сначала закончи задание.');
  }
 }
-function look(dx,dy=0){if(phase!=='calm'&&phase!=='chase')return;player.yaw+=clamp(dx,-95,95)*.006;player.pitch=clamp(player.pitch-clamp(dy,-90,90)*.004,-.31,.31);}
+function look(dx,dy=0,source='mouse'){if(phase!=='calm'&&phase!=='chase')return;const sensitivity=(source==='touch'?prefs.touch:prefs.mouse)/100;
+ player.yaw+=clamp(dx,-95,95)*.006*sensitivity;
+ player.pitch=clamp(player.pitch-clamp(dy,-90,90)*.004*sensitivity*(prefs.invert?-1:1),-.31,.31);}
 function step(dt){
  if(phase!=='calm'&&phase!=='chase')return;
  time+=dt;pepper=Math.max(0,pepper-1.6*dt);
@@ -895,14 +1015,32 @@ function drawRadar(){
  rctx.save();rctx.translate(player.x*sx,player.y*sy);rctx.rotate(player.yaw);rctx.beginPath();rctx.moveTo(sx*.58,0);rctx.lineTo(-sx*.37,sy*.28);rctx.lineTo(-sx*.37,-sy*.28);rctx.closePath();rctx.fillStyle='#fff9de';rctx.fill();rctx.restore();
 }
 const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','ShiftLeft','ShiftRight']);
-addEventListener('keydown',e=>{if(graphicsLost||!renderer)return;if(gameKeys.has(e.code)){if(phase==='calm'||phase==='chase'){held.add(e.code);e.preventDefault();}}else if(!e.repeat&&e.code==='KeyE'){if(phase==='intro')advancePrologue();else action();e.preventDefault();}else if(!e.repeat&&(e.code==='Escape'||e.code==='KeyP')){if((phase==='intro'||phase==='cutscene')&&e.code==='Escape')finishPrologue();else pause();e.preventDefault();}});
+addEventListener('keydown',e=>{if(graphicsLost||!renderer||!settingsPanel.hidden)return;
+ if(e.code==='Escape'&&phase==='paused'&&performance.now()-unlockPausedAt<180){e.preventDefault();return;}
+ if(gameKeys.has(e.code)){if(phase==='calm'||phase==='chase'){held.add(e.code);e.preventDefault();}}else if(!e.repeat&&e.code==='KeyE'){if(phase==='intro')advancePrologue();else action();e.preventDefault();}else if(!e.repeat&&(e.code==='Escape'||e.code==='KeyP')){if((phase==='intro'||phase==='cutscene')&&e.code==='Escape')finishPrologue();else pause();e.preventDefault();}});
 addEventListener('keyup',e=>held.delete(e.code));
 addEventListener('blur',()=>{controlsOff();if(phase==='calm'||phase==='chase')pause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(phase==='calm'||phase==='chase'))pause();});
 addEventListener('astra-move',e=>{if(phase==='calm'||phase==='chase'){const {x=0,y=0}=e.detail||{};joy={x:clamp(x,-1,1),y:clamp(y,-1,1)};}});
 addEventListener('astra-sprint',e=>{touchSprint=!!e.detail?.active&&(phase==='calm'||phase==='chase')&&stamina>.18;});
-addEventListener('astra-look',e=>{const {dx=0,dy=0}=e.detail||{};look(dx,dy);});
-canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||(phase!=='calm'&&phase!=='chase'))return;dragging=e.pointerId;canvas.setPointerCapture?.(e.pointerId);try{const request=canvas.requestPointerLock?.();request?.catch?.(()=>{});}catch{}});
+addEventListener('astra-look',e=>{const {dx=0,dy=0,source='touch'}=e.detail||{};look(dx,dy,source);});
+const playing=()=>phase==='calm'||phase==='chase';
+let hadMouseLock=false,unlockPausedAt=-Infinity;
+canvas.addEventListener('contextmenu',e=>{if(playing())e.preventDefault();});
+canvas.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='mouse'||!playing()||document.pointerLockElement===canvas)return;
+ const lockClick=prefs.clickLock&&e.button===0;
+ if(e.button!==2&&!lockClick)return;
+ e.preventDefault();canvas.focus({preventScroll:true});dragging=e.pointerId;
+ try{canvas.setPointerCapture(e.pointerId);}catch{}
+ if(lockClick){try{canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}}
+});
+document.addEventListener('pointerlockchange',()=>{
+ const locked=document.pointerLockElement===canvas;
+ // Native Escape can release the mouse without forwarding its keydown to the game.
+ if(hadMouseLock&&!locked){dragging=null;if(playing()){unlockPausedAt=performance.now();pause();}}
+ hadMouseLock=locked;
+});
 canvas.addEventListener('pointermove',e=>{if(document.pointerLockElement!==canvas&&dragging===e.pointerId)look(e.movementX||0,e.movementY||0);});
 for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(dragging===e.pointerId)dragging=null;});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas)look(e.movementX,e.movementY);});
@@ -930,7 +1068,7 @@ if(renderer?.drawScare){
   if(phase==='cutscene'&&cinemaAt!==null)cinemaAt+=performance.now()-lostAt;
   const refocus=document.activeElement===reloadGraphics;
   graphicsLost=false;stamp=null;graphicsStatus.hidden=true;$('overlay').inert=$('cinema').inert=false;
-  if(refocus&&!document.hidden)(!scare.hidden?scareSkip:phase==='cutscene'?$('cutscene-skip'):$('start')).focus({preventScroll:true});
+  if(refocus&&!document.hidden)(!scare.hidden?scareSkip:phase==='cutscene'?$('cutscene-skip'):!settingsPanel.hidden?$('settings-back'):$('start')).focus({preventScroll:true});
   nextFrame();
  });
 }
@@ -952,6 +1090,18 @@ function makeRaycast(target){
    const s=focal/z*.52,y=cy+focal/z*.23;g.save();g.translate(x,y);g.scale(s,s);
    const ell=(x,y,a,b,c)=>{g.beginPath();g.ellipse(x,y,a,b,0,0,Math.PI*2);g.fillStyle=c;g.fill();};
    if(type==='boar'){
+    const cloth=(color,...points)=>{g.beginPath();for(const [i,p] of points.entries())i?g.lineTo(...p):g.moveTo(...p);g.closePath();g.fillStyle=color;g.fill();};
+    cloth('#792644',[-.27,.056],[.27,.056],[.69,.195],[.79,.335],[.66,.58],[-.66,.58],[-.79,.335],[-.69,.195]);
+    for(const side of [-1,1]){
+     const lapel=points=>points.map(([x,y])=>[x*side,y]);
+     cloth('#a4556c',...lapel([[.229,.114],[.55,.254],[.34,.306],[.445,.332],[.047,.496]]));
+     cloth('#4c1c33',...lapel([[.324,.257],[.445,.332],[.047,.496]]));
+    }
+    cloth('#e2c0a3',[-.153,.212],[.153,.212],[0,.46]);
+    cloth('#28202b',[-.046,.283],[.045,.283],[.031,.333],[.047,.397],[0,.449],[-.047,.397],[-.031,.333]);
+    cloth('#f3c98d',[-.60,.412],[-.53,.360],[-.47,.38],[-.398,.361],[-.335,.412]);
+    g.fillStyle='#522035';g.fillRect(-.62,.414,.303,.026);
+    ell(0,.499,.024,.023,'#dfaf62');ell(0,.552,.024,.022,'#dfaf62');
     ell(0,-.17,.77,.53,'#5d352c');ell(-.51,-.61,.22,.33,'#683b30');ell(.51,-.61,.22,.33,'#683b30');
     const nip=seasoned?0:Math.sin(time*8)*.02;ell(0,.01+nip,.43,.24,'#c2806e');ell(-.16,.01+nip,.05,.055,'#3f2021');ell(.16,.01+nip,.05,.055,'#3f2021');
     ell(-.27,-.28,.062,.064,seasoned?'#ff8b57':'#efb86d');ell(.27,-.28,.062,.064,seasoned?'#ff8b57':'#efb86d');
