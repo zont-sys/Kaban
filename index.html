@@ -66,10 +66,11 @@
       });
       const trustedGesture = event => {
         if (!event.isTrusted || !wait.hidden || event.key === "Escape") return;
-        canvas.setAttribute("data-kaban-audio-ready", "1");
+        canvas.kabanAudioRequested = true;
+        if (canvas.kabanResumeAudio) canvas.kabanResumeAudio();
       };
-      for (const kind of ["mousedown", "touchend", "click", "keydown"])
-        canvas.addEventListener(kind, trustedGesture, {capture:true, passive:true});
+      for (const kind of ["pointerup", "touchend", "click", "keydown"])
+        document.addEventListener(kind, trustedGesture, {capture:true, passive:true});
       canvas.addEventListener("pointerdown", event => { if (event.isTrusted) focus(); });
       canvas.addEventListener("contextmenu", event => event.preventDefault());
       const fail = message => {
@@ -85,9 +86,9 @@
         Math.sqrt((coarse ? 1050000 : 8294400) / area));
       const build = "Build/";
       const settings = {
-        dataUrl: build + "Web.data?v=82-right",
-        frameworkUrl: build + "Web.framework.js?v=82-right",
-        codeUrl: build + "Web.wasm?v=82-right",
+        dataUrl: build + "Web.data?v=82-audio-door",
+        frameworkUrl: build + "Web.framework.js?v=82-audio-door",
+        codeUrl: build + "Web.wasm?v=82-audio-door",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "DefaultCompany",
         productName: "KabanUnity",
@@ -95,7 +96,7 @@
         devicePixelRatio: dpr
       };
       const loader = document.createElement("script");
-      loader.src = build + "Web.loader.js?v=82-right";
+      loader.src = build + "Web.loader.js?v=82-audio-door";
       loader.onerror = () => fail("Не удалось загрузить Unity. Проверь подключение и обнови страницу.");
       loader.onload = () => {
         createUnityInstance(canvas, settings, value => { progress.value = value; }).then(() => {
